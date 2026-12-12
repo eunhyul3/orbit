@@ -28,3 +28,12 @@
 .info-links a,.info-links button{display:flex;justify-content:space-between;padding:15px 0;background:none;border:0;border-bottom:1px solid var(--line);color:#cbd8e7;text-align:left;font:inherit;font-size:12px}
 .info-links span{color:var(--cyan)}
 @media(max-width:650px){.calendar-panel{padding:17px}.calendar-head{align-items:flex-start;flex-direction:column}.calendar-day,.calendar-empty{min-height:44px}.info-links{grid-template-columns:1fr}}
+
+/* Animated orbital details */
+.brand-mark{position:relative;isolation:isolate}
+.brand-mark:before{content:"";position:absolute;width:40px;height:15px;border:1px solid rgba(121,227,224,.7);border-radius:50%;transform:rotate(-32deg);pointer-events:none}
+.brand-mark:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:var(--cyan);box-shadow:0 0 9px var(--cyan);top:1px;right:-5px;animation:brandSatellite 5s linear infinite;transform-origin:-16px 14px}
+@keyframes brandSatellite{to{transform:rotate(360deg)}}
+.ring-one{animation:orbitDrift 28s linear infinite}
+.ring-two{animation:orbitDrift 42s linear infinite reverse}
+@keyframes orbitDrift{to{transform:rotate(336deg)}}
