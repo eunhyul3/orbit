@@ -38,6 +38,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate Python and JavaScript syntax
+        run: |
+          python -m py_compile collect.py analyze.py promote.py
+          node --input-type=module --check < app.js
+
       - run: python collect.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
