@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """ORBIT rolling four-month science archive. Stores public metadata and original links only."""
 import json, re, hashlib, html, time, calendar, urllib.parse, urllib.request, xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 OUT = "news.json"
-MAX_PER_FEED = 30
+MAX_SEARCH_PER_FEED = 12
+MAX_DIRECT_PER_FEED = 8
 MAX_ARCHIVE = 300
 
 ALLOWED_SOURCES = {
@@ -114,16 +115,18 @@ def score_article(title, description):
     terms = ["discovery","breakthrough","first ever","new species","new planet","nasa","quantum","fusion","clinical trial","new material","발견","최초","신종","신물질","양자","핵융합","우주망원경","반도체"]
     return min(10, sum(1 for term in terms if term in text))
 
-def fetch_feed(country, country_name, query, hl, gl, ceid, category):
-    cutoff_query = four_month_cutoff(datetime.now(timezone.utc)).date().isoformat()
-    params = urllib.parse.urlencode({"q": query + " after:" + cutoff_query, "hl": hl, "gl": gl, "ceid": ceid})
+def fetch_feed(country, country_name, query, hl, gl, ceid, category, start_date, end_date):
+    after_date = (start_date - timedelta(days=1)).date().isoformat()
+    before_date = (end_date + timedelta(days=1)).date().isoformat()
+    query_window = query + " after:" + after_date + " before:" + before_date
+    params = urllib.parse.urlencode({"q": query_window, "hl": hl, "gl": gl, "ceid": ceid})
     url = "https://news.google.com/rss/search?" + params
     req = urllib.request.Request(url, headers={"User-Agent": "ORBITScienceNews/2.0"})
     with urllib.request.urlopen(req, timeout=25) as response:
         root = ET.fromstring(response.read())
     raw_items = root.findall(".//item")
     items = []
-    for item in raw_items[:MAX_PER_FEED]:
+    for item in raw_items[:MAX_SEARCH_PER_FEED]:
         title = clean(get_text(item, ["title"]))
         link = get_text(item, ["link"]).strip()
         desc = clean(get_text(item, ["description"]))
@@ -146,7 +149,7 @@ def fetch_direct_feed(country, country_name, url, source_label, fallback_categor
     with urllib.request.urlopen(req, timeout=25) as response:
         root = ET.fromstring(response.read())
     items = []
-    for item in root.findall(".//item")[:MAX_PER_FEED]:
+    for item in root.findall(".//item")[:MAX_DIRECT_PER_FEED]:
         original_title = clean(get_text(item, ["title"]))
         link = get_text(item, ["link"]).strip()
         desc = clean(get_text(item, ["description"]))
@@ -181,6 +184,22 @@ def four_month_cutoff(now):
     day = min(now.day, calendar.monthrange(year, month)[1])
     return now.replace(year=year, month=month, day=day)
 
+def add_months(value, months):
+    month_index = value.year * 12 + value.month - 1 + months
+    year, month0 = divmod(month_index, 12)
+    month = month0 + 1
+    day = min(value.day, calendar.monthrange(year, month)[1])
+    return value.replace(year=year, month=month, day=day)
+
+def four_month_windows(now):
+    windows = []
+    start = four_month_cutoff(now)
+    for _ in range(4):
+        end = min(add_months(start, 1), now)
+        windows.append((start, end))
+        start = end
+    return windows
+
 def main():
     now = datetime.now(timezone.utc)
     cutoff = four_month_cutoff(now)
@@ -194,14 +213,16 @@ def main():
         existing = []
 
     collected = []
+    windows = four_month_windows(now)
     for args in QUERIES:
-        try:
-            rows = fetch_feed(*args)
-            collected.extend(rows)
-            print(f"[OK] {args[0]} / {args[6]}: {len(rows)}")
-        except Exception as exc:
-            print(f"[WARN] {args[0]} / {args[6]} feed failed: {exc}")
-        time.sleep(1.2)
+        for start_date, end_date in windows:
+            try:
+                rows = fetch_feed(*args, start_date, end_date)
+                collected.extend(rows)
+                print(f"[OK] {args[0]} / {args[6]} / {start_date.date()}–{end_date.date()}: {len(rows)}")
+            except Exception as exc:
+                print(f"[WARN] {args[0]} / {args[6]} / {start_date.date()} feed failed: {exc}")
+            time.sleep(1.2)
 
     for args in DIRECT_FEEDS:
         try:
@@ -235,10 +256,27 @@ def main():
         if key not in unique or item.get("summary"):
             unique[key] = item
 
-    rows = sorted(unique.values(), key=lambda x: x["published_at"], reverse=True)[:MAX_ARCHIVE]
+    # Keep a spread across all four rolling months. If fewer than 300 exist, keep every article.
+    monthly = [[] for _ in windows]
+    for item in unique.values():
+        published = parse_date(item["published_at"])
+        for index, (start_date, end_date) in enumerate(windows):
+            if start_date <= published < end_date:
+                monthly[index].append(item)
+                break
+    rows = []
+    monthly_quota = MAX_ARCHIVE // 4
+    for group in monthly:
+        rows.extend(sorted(group, key=lambda x: x["published_at"], reverse=True)[:monthly_quota])
+    selected_ids = {item["id"] for item in rows}
+    if len(rows) < MAX_ARCHIVE:
+        remaining = [item for item in unique.values() if item["id"] not in selected_ids]
+        rows.extend(sorted(remaining, key=lambda x: x["published_at"], reverse=True)[:MAX_ARCHIVE-len(rows)])
+    rows = sorted(rows, key=lambda x: x["published_at"], reverse=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(rows, f, ensure_ascii=False, indent=2)
-    print(f"[DONE] rolling archive: {len(rows)} articles (4 months, maximum {MAX_ARCHIVE})")
+    counts = [len(group) for group in monthly]
+    print(f"[DONE] rolling archive: {len(rows)} articles (4 months, maximum {MAX_ARCHIVE}; month groups={counts})")
 
 if __name__ == "__main__":
     main()
