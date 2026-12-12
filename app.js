@@ -130,7 +130,7 @@ async function loadUser(){
     const {data:p}=await supabase.from("profiles").select("interests").eq("id",state.user.id).maybeSingle();
     if(p?.interests)local.set("interests",p.interests);
   }
-  renderProfile();
+  renderProfile();renderHome();
   supabase.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;renderProfile();});
 }
 async function authSubmit(e){
@@ -199,7 +199,7 @@ document.addEventListener("click",e=>{
   const open=e.target.closest("[data-open]");if(open){openArticle(open.dataset.open);return;}
   const archive=e.target.closest("[data-archive]");if(archive){state.archive=archive.dataset.archive;renderArchive();return;}
   const archiveCountry=e.target.closest("[data-archive-country]");if(archiveCountry){state.archiveCountry=archiveCountry.dataset.archiveCountry;renderArchive();return;}
-  const japan=e.target.closest("[data-japan-open]");if(japan){e.preventDefault();state.country="JP";route("today");$("[data-country]").forEach(x=>x.classList.toggle("active",x.dataset.country==="JP"));renderToday();return;}
+  const japan=e.target.closest("[data-japan-open]");if(japan){e.preventDefault();state.country="JP";state.category="all";state.selectedDate=null;route("today");$("[data-country]").forEach(x=>x.classList.toggle("active",x.dataset.country==="JP"));renderToday();return;}
   const page=e.target.closest("[data-pg]");if(page){state.page=Number(page.dataset.pg);renderToday();return;}
   const day=e.target.closest("[data-date]");if(day){state.selectedDate=state.selectedDate===day.dataset.date?null:day.dataset.date;state.page=1;renderToday();return;}
   const country=e.target.closest("[data-country]");if(country){state.country=country.dataset.country;state.page=1;$$("[data-country]").forEach(x=>x.classList.toggle("active",x===country));renderToday();return;}
