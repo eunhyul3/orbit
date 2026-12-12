@@ -35,14 +35,12 @@ def fetch(url):
         return r.read()
 
 def translate(item):
-    from anthropic import Anthropic
+    from ai import ask
     prompt = ("다음 과학 뉴스를 한국어로 옮겨줘. 원문에 없는 사실은 넣지 말고, '주장/계획'을 '성공'으로 바꾸지 마. "
               "rocket/launch vehicle은 '미사일'이 아니라 '로켓'. 요약은 원문을 그대로 번역하지 말고 네 말로 2문장 이내.\n"
               '형식: {"title": "...", "summary": "..."} JSON만.\n\n'
               f"제목: {item['title']}\n설명: {item['desc']}")
-    msg = Anthropic().messages.create(model="claude-haiku-5-5", max_tokens=600,
-                                      messages=[{"role": "user", "content": prompt}])
-    text = "".join(b.text for b in msg.content if b.type == "text")
+    text = ask(prompt)
     return json.loads(text[text.index("{"):text.rindex("}") + 1])
 
 def update(old, fetched, translator):
