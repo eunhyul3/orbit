@@ -40,7 +40,19 @@ QUERIES = [
 DIRECT_FEEDS = [
     ("JP", "일본", "https://news.yahoo.co.jp/rss/categories/science.xml", "Yahoo!ニュース", "기초과학"),
     ("US", "미국", "https://www.nasa.gov/news-release/feed/", "NASA", "우주"),
-    ("US", "미국", "https://science.nasa.gov/feed/", "NASA Science", "우주"),
+    ("US", "미국", "https://www.sciencedaily.com/rss/matter_energy/chemistry.xml", "ScienceDaily", "화학"),
+    ("US", "미국", "https://www.sciencedaily.com/rss/matter_energy/physics.xml", "ScienceDaily", "물리학"),
+    ("US", "미국", "https://www.sciencedaily.com/rss/health_medicine.xml", "ScienceDaily", "생명과학"),
+    ("US", "미국", "https://www.sciencedaily.com/rss/plants_animals.xml", "ScienceDaily", "생명과학"),
+    ("US", "미국", "https://www.sciencedaily.com/rss/earth_climate.xml", "ScienceDaily", "지구과학"),
+    ("US", "미국", "https://www.sciencedaily.com/rss/space_time.xml", "ScienceDaily", "우주"),
+    ("US", "미국", "https://www.sciencedaily.com/rss/computers_math.xml", "ScienceDaily", "기술"),
+    ("US", "미국", "https://phys.org/rss-feed/chemistry-news/", "Phys.org", "화학"),
+    ("US", "미국", "https://phys.org/rss-feed/physics-news/", "Phys.org", "물리학"),
+    ("US", "미국", "https://phys.org/rss-feed/biology-news/", "Phys.org", "생명과학"),
+    ("US", "미국", "https://phys.org/rss-feed/earth-news/", "Phys.org", "지구과학"),
+    ("US", "미국", "https://phys.org/rss-feed/space-news/", "Phys.org", "우주"),
+    ("US", "미국", "https://phys.org/rss-feed/technology-news/", "Phys.org", "기술"),
 ]
 
 def clean(s):
