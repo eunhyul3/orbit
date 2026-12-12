@@ -35,7 +35,7 @@ DIRECT_FEEDS = [
 ]
 
 def clean(s):
-    return re.sub(r"\\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
 
 def parse_date(value):
     if not value:
@@ -78,7 +78,7 @@ def source_allowed(country, source):
     return any(name.casefold() in normalized for name in ALLOWED_SOURCES.get(country, ()))
 
 def article_id(title, url):
-    seed = re.sub(r"\\s+", " ", title).strip().lower() + "|" + (url or "").split("?")[0]
+    seed = re.sub(r"\s+", " ", title).strip().lower() + "|" + (url or "").split("?")[0]
     return hashlib.sha1(seed.encode("utf-8")).hexdigest()[:16]
 
 def score_article(title, description):
