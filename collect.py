@@ -4,7 +4,7 @@ import json, re, hashlib, html, time, calendar, urllib.parse, urllib.request, xm
 from datetime import datetime, timezone
 
 OUT = "news.json"
-MAX_PER_FEED = 50
+MAX_PER_FEED = 25
 MAX_ARCHIVE = 300
 
 ALLOWED_SOURCES = {
@@ -27,9 +27,15 @@ QUERIES = [
     ("US","미국","earth science climate ocean geology atmosphere earthquake","en","US","US:en","지구과학"),
     ("US","미국","chemistry molecules chemical reactions catalysts materials science","en","US","US:en","화학"),
     ("US","미국","technology artificial intelligence semiconductors robotics engineering","en","US","US:en","기술"),
+    ("JP","일본","宇宙 天文学 惑星 銀河 宇宙探査","ja","JP","JP:ja","우주"),
+    ("JP","일본","物理学 量子 粒子 核融合 物理研究","ja","JP","JP:ja","물리학"),
+    ("JP","일본","生命科学 遺伝子 細胞 バイオテクノロジー","ja","JP","JP:ja","생명과학"),
+    ("JP","일본","地球科学 気候 海洋 地質 大気 地震","ja","JP","JP:ja","지구과학"),
+    ("JP","일본","化学 分子 化学反応 触媒 新素材","ja","JP","JP:ja","화학"),
+    ("JP","일본","先端技術 人工知能 半導体 ロボット 量子コンピューター","ja","JP","JP:ja","기술"),
 ]
 DIRECT_FEEDS = [
-    ("JP", "일본", "https://news.yahoo.co.jp/rss/categories/science.xml", "Yahoo!ニュース", "과학"),
+    ("JP", "일본", "https://news.yahoo.co.jp/rss/categories/science.xml", "Yahoo!ニュース", "기초과학"),
     ("US", "미국", "https://www.nasa.gov/news-release/feed/", "NASA", "우주"),
     ("US", "미국", "https://science.nasa.gov/feed/", "NASA Science", "우주"),
 ]
@@ -58,7 +64,7 @@ def get_text(node, names):
             return found.text
     return ""
 
-def guess_category(text, fallback="과학"):
+def guess_category(text, fallback="기초과학"):
     t = (text or "").lower()
     rules = [
         ("화학", ["chemistry","chemical","molecule","catalyst","polymer","molecular","분자","화학","촉매","고분자","화학반응","원소","합성"]),
@@ -192,7 +198,7 @@ def main():
         if published < cutoff or published > now.replace(hour=23, minute=59, second=59):
             continue
         item["published_at"] = published.isoformat()
-        item["category"] = guess_category(item.get("title", "") + " " + item.get("description", ""), item.get("category", "과학"))
+        fallback = item.get("category", "기초과학")\n        if fallback == "과학":\n            fallback = "기초과학"\n        item["category"] = guess_category(item.get("title", "") + " " + item.get("description", ""), fallback)
         item["score"] = item.get("score", 0) or score_article(item.get("title", ""), item.get("description", ""))
         key = item.get("id") or article_id(item["title"], item["url"])
         if key not in unique or item.get("summary"):
