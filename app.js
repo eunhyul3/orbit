@@ -8,7 +8,7 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
 
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { articles: [], route: "home", country: "all", category: "all", archive: "all", user: null, authMode: "login", lastRoute: "home", page: 1, pageSize: 20, selectedDate: null, calendarMonth: new Date().toISOString().slice(0,7) };
+const state = { articles: [], route: "home", country: "all", category: "all", archive: "all", user: null, authMode: "login", lastRoute: "home", page: 1, pageSize: 20, selectedDate: null, calendarMonth: new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0") };
 const local = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem("orbit:"+key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { localStorage.setItem("orbit:"+key, JSON.stringify(value)); }
@@ -164,7 +164,7 @@ document.addEventListener("click",e=>{
   const save=e.target.closest("[data-save]");if(save){e.stopPropagation();toggleFavorite(save.dataset.save);return;}
   const open=e.target.closest("[data-open]");if(open){openArticle(open.dataset.open);return;}
   const archive=e.target.closest("[data-archive]");if(archive){state.archive=archive.dataset.archive;route("archive");return;}
-  const page=e.target.closest("[data-page]");if(page){state.page=Number(page.dataset.page);renderToday();return;}
+  const page=e.target.closest("[data-pg]");if(page){state.page=Number(page.dataset.pg);renderToday();return;}
   const day=e.target.closest("[data-date]");if(day){state.selectedDate=state.selectedDate===day.dataset.date?null:day.dataset.date;state.page=1;renderToday();return;}
   const country=e.target.closest("[data-country]");if(country){state.country=country.dataset.country;state.page=1;$$("[data-country]").forEach(x=>x.classList.toggle("active",x===country));renderToday();return;}
   const category=e.target.closest("[data-category]");if(category){state.category=category.dataset.category;state.page=1;$$("[data-category]").forEach(x=>x.classList.toggle("active",x===category));renderToday();return;}
@@ -173,8 +173,8 @@ $("#auth-form").addEventListener("submit",authSubmit);
 $$("[data-auth]").forEach(b=>b.addEventListener("click",()=>{state.authMode=b.dataset.auth;$$("[data-auth]").forEach(x=>x.classList.toggle("active",x===b));$("#auth-submit").textContent=state.authMode==="login"?"로그인하기 →":"가입하기 →";$("#auth-password").autocomplete=state.authMode==="login"?"current-password":"new-password";}));
 $("#save-interests").addEventListener("click",saveInterests);
 $("#save-nickname").addEventListener("click",()=>{const name=$("#nickname-input").value.trim();if(!name){toast("닉네임을 입력해 주세요.");return;}local.set("nickname",name);renderProfile();toast("닉네임을 저장했습니다.");});
-$("#calendar-prev").addEventListener("click",()=>{const d=new Date(state.calendarMonth+"-01T00:00:00");d.setMonth(d.getMonth()-1);state.calendarMonth=d.toISOString().slice(0,7);renderCalendar();});
-$("#calendar-next").addEventListener("click",()=>{const d=new Date(state.calendarMonth+"-01T00:00:00");d.setMonth(d.getMonth()+1);state.calendarMonth=d.toISOString().slice(0,7);renderCalendar();});
+$("#calendar-prev").addEventListener("click",()=>{const d=new Date(state.calendarMonth+"-01T00:00:00");d.setMonth(d.getMonth()-1);state.calendarMonth=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");renderCalendar();});
+$("#calendar-next").addEventListener("click",()=>{const d=new Date(state.calendarMonth+"-01T00:00:00");d.setMonth(d.getMonth()+1);state.calendarMonth=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");renderCalendar();});
 $("#calendar-reset").addEventListener("click",()=>{state.selectedDate=null;state.page=1;renderToday();});
 $("#check-update").addEventListener("click",()=>{$("#update-message").textContent="현재 사이트 버전: ORBIT 1.1 · 최신 배포 여부는 GitHub 저장소에서 확인할 수 있습니다.";toast("버전 정보를 확인했습니다.");});
 $("#notification-toggle").addEventListener("click",toggleNotifications);
