@@ -8,9 +8,9 @@ MAX_PER_FEED = 25
 MAX_ARCHIVE = 300
 
 ALLOWED_SOURCES = {
-    "KR": ("연합뉴스","뉴시스","뉴스1","한겨레","한국경제","매일경제","YTN","KBS","MBC","SBS","동아사이언스","전자신문","조선비즈","사이언스타임즈","서울경제","머니투데이","이데일리","디지털데일리","ZDNet Korea","IT조선","테크M","지디넷코리아"),
+    "KR": ("연합뉴스","뉴시스","뉴스1","한겨레","한국경제","매일경제","YTN","KBS","MBC","SBS","동아사이언스","전자신문","조선비즈","사이언스타임즈","서울경제","머니투데이","이데일리","디지털데일리","ZDNet Korea","IT조선","테크M","지디넷코리아","경향신문","중앙일보","조선일보","동아일보","한국일보","국민일보","서울신문","아시아경제","파이낸셜뉴스","헤럴드경제","블로터"),
     "US": ("NASA","Reuters","Associated Press","AP News","The New York Times","The Washington Post","Nature","Science","Scientific American","ScienceDaily","Space.com","Live Science","MIT News","Phys.org","New Scientist","The Guardian","BBC","CNN","NPR","National Geographic","NOAA","NSF","University","Stanford","Harvard","Caltech","Johns Hopkins","Princeton","Berkeley","The Conversation","IEEE Spectrum","Ars Technica","Wired"),
-    "JP": ("NHK","朝日新聞","読売新聞","毎日新聞","日本経済新聞","共同通信","時事通信","Yahoo!ニュース"),
+    "JP": ("NHK","朝日新聞","読売新聞","毎日新聞","日本経済新聞","共同通信","時事通信","Yahoo!ニュース","sorae","ITmedia","Impress Watch","CNET Japan","ナショナルジオグラフィック日本版","ナショナル ジオグラフィック","科学技術振興機構","JAXA"),
 }
 
 # Field-focused searches ensure that the archive is not dominated by AI/space headlines.
@@ -177,7 +177,7 @@ def main():
             print(f"[OK] {args[0]} / {args[6]}: {len(rows)}")
         except Exception as exc:
             print(f"[WARN] {args[0]} / {args[6]} feed failed: {exc}")
-        time.sleep(.25)
+        time.sleep(1.2)
 
     for args in DIRECT_FEEDS:
         try:
