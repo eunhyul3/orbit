@@ -84,7 +84,8 @@ def source_allowed(country, source):
     return any(name.casefold() in normalized for name in ALLOWED_SOURCES.get(country, ()))
 
 def article_id(title, url):
-    seed = re.sub(r"\s+", " ", title).strip().lower() + "|" + (url or "").split("?")[0]
+    # Keep the historical title-based ID so saved bookmarks remain valid.
+    seed = re.sub(r"\s+", " ", title).strip().lower()
     return hashlib.sha1(seed.encode("utf-8")).hexdigest()[:16]
 
 def score_article(title, description):
