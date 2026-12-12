@@ -3,8 +3,8 @@
 <meta name="claude:search" content="우주와 과학 소식을 한국어로 모아 보는 미래적인 디자인의 뉴스 앱. 오늘의 뉴스, 검색, 저장, 내 정보 기능이 있다.">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Gothic+A1:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0a2a;--ink:#eef0ff;--sub:#a7a9d9;--glass:#ffffff0f;--edge:#8f9bff40;--a:#5ef2e8;--b:#b57bff}
-@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#eceeff;--ink:#17163f;--sub:#55578a;--glass:#ffffffb8;--edge:#5b4fd640;--a:#0a7f8c;--b:#7137c8}}
+:root{color-scheme:dark;--bg:#05050f;--ink:#eef0ff;--sub:#a0a3c4;--glass:#ffffff0a;--edge:#8f9bff33;--a:#b79bff;--b:#5ef2e8}
+:root[data-theme=light]{color-scheme:light;--bg:#eceeff;--ink:#17163f;--sub:#55578a;--glass:#ffffffb8;--edge:#5b4fd640;--a:#6a35c4;--b:#0a7f8c}
 *{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}
 body{margin:0;background:radial-gradient(at 80% 0,#7b4dff40,transparent 50%) fixed,var(--bg);color:var(--ink);font:16px/1.65 "Gothic A1",system-ui,sans-serif;word-break:keep-all;padding-bottom:6rem}
 canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;opacity:.7}
@@ -25,70 +25,112 @@ article{opacity:0;transform:translateY(24px);transition:.5s}article.on{opacity:1
 h2{font-size:1.12rem;line-height:1.45;margin:.4rem 0}small{color:var(--sub)}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(.8rem + env(safe-area-inset-bottom));display:flex;gap:.3rem;white-space:nowrap;padding:.4rem;border-radius:3rem;background:var(--bg);border:1px solid var(--edge)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+textarea{width:100%;min-height:9rem;font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:1rem;padding:1rem}
+#give{position:fixed;top:calc(.8rem + env(safe-area-inset-top));right:.8rem;z-index:8;background:var(--bg)}
+.item{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--edge);border-radius:0;background:none;padding:.9rem 0}.item small{display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:.8rem 0 1.4rem}.stats b{display:block;font-size:1.5rem;color:var(--a)}
+.face{display:inline-grid;place-content:center;width:3.4rem;height:3.4rem;border-radius:50%;background:var(--edge);font-size:1.6rem;margin-right:.8rem;float:left}
 </style></head><body>
 <canvas id="sky"></canvas><div id="bar"></div>
 <div class="wrap"><header><div class="ring"></div><h1>ORBIT</h1><p>궤도, 우주와 과학의 오늘</p></header>
-<section id="ai" class="panel" hidden></section><section id="tools"><input id="q" placeholder="화성, 로켓, 망원경 검색" aria-label="뉴스 검색"><div class="row" id="chips"></div></section>
-<main id="list"></main><section id="me" class="panel" hidden></section>
-<p><small>해외 기사의 제목과 요약은 AI가 작성해 틀릴 수 있어요. 원문을 확인하세요.</small></p></div>
+<p id="note"></p><div class="row" id="mode"></div><section id="ai" class="panel" hidden></section>
+<section id="tools"><input id="q" placeholder="화성, 로봇, 유전자 검색" aria-label="뉴스 검색"><div class="row" id="chips"></div><div class="row" id="subs"></div></section>
+<main id="list"></main><div class="row" id="pages"></div><section id="me" class="panel" hidden></section></div>
+<button id="give">♥ 후원</button>
 <nav id="dock" aria-label="메뉴"></nav>
 <script>
-// 회원가입을 켜려면 Firebase 콘솔의 웹 앱 설정값을 여기에 붙여넣으세요.
-const FIREBASE=null;
 const $=id=>document.getElementById(id);
-const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
 const btn=(x,f,on)=>{const b=el("button",x);b.onclick=f;if(on!==undefined)b.setAttribute("aria-pressed",on);return b};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const GC="__GC__";
-const hit=id=>{if(!GC.startsWith("__")&&GC)new Image().src=`https://${GC}.goatcounter.com/count?p=a/${id}&e=true&rnd=${Math.random()}`};
-let AI=null,all=[],tab="home",src="전체",saved=load("saved",[]),prof=load("prof",{name:"",size:16}),auth=null,user=null;
+const hit=id=>{if(GC&&!GC.startsWith("__"))new Image().src=`https://${GC}.goatcounter.com/count?p=a/${id}&e=true&rnd=${Math.random()}`};
+const TOPICS=["우주","한국","기업","일본","중국","잡학"];
+let AI=null,all=[],tab="home",mode="news",group="전체",src="전체",page=1,view="",
+saved=load("saved",[]),read=load("read",[]),prof=load("prof",{}),visits=load("visits",0)+1;
+prof={name:"",size:16,theme:"dark",topics:[],note:"",alert:false,...prof};save("visits",visits);
+const keep=(k,v)=>{prof[k]=v;save("prof",prof)};
 const day=d=>new Date(d).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"});
-const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add("on")));
+const go=t=>{tab=t;view="";page=1;draw();scrollTo(0,0)};
+const open_=v=>{tab="me";view=v;draw();scrollTo(0,0)};
 function card(a){
-  const c=el("article",null,"panel"),row=el("div",null,"row"),link=el("a","원문 보기"),on=saved.includes(a.id);
-  link.href=a.link;link.onclick=()=>hit(a.id);link.target="_blank";link.rel="noopener";
+  const c=el("article",undefined,"panel on"),row=el("div",undefined,"row"),link=el("a","원문 보기"),on=saved.includes(a.id);
+  link.href=a.link;link.target="_blank";link.rel="noopener";
+  link.onclick=()=>{hit(a.id);read=[a.id,...read.filter(i=>i!==a.id)].slice(0,100);save("read",read)};
   row.append(link,btn(on?"★ 즐겨찾기":"☆ 즐겨찾기",()=>{saved=on?saved.filter(i=>i!==a.id):[...saved,a.id];save("saved",saved);draw()},on),
     btn("공유",async e=>{const b=e.target;try{navigator.share?await navigator.share({title:a.title,url:a.link}):(await navigator.clipboard.writeText(a.link),b.textContent="복사됨")}catch{}}));
-  c.append(el("small",a.source+", "+day(a.date)),el("h2",a.title),el("p",a.summary),row);return c;
+  c.append(el("small",a.source+", "+day(a.date)+(a.original?", AI 요약":"")),el("h2",a.title),el("p",a.summary),row);return c;
+}
+function paged(items){
+  const n=Math.ceil(items.length/12)||1;page=Math.min(page,n);
+  $("list").replaceChildren(...items.slice((page-1)*12,page*12).map(card));
+  if(n<2)return;
+  const to=p=>{page=p;draw();$("mode").scrollIntoView()},from=Math.max(1,Math.min(page-2,n-4));
+  if(page>1)$("pages").append(btn("이전",()=>to(page-1)));
+  for(let p=from;p<=Math.min(n,from+4);p++)$("pages").append(btn(String(p),()=>to(p),p===page));
+  if(page<n)$("pages").append(btn("다음",()=>to(page+1)));
 }
 function draw(){
-  document.documentElement.style.fontSize=prof.size+"px";
-  const me=tab==="me";$("me").hidden=!me;$("list").hidden=$("tools").hidden=me;
-  $("dock").replaceChildren(...[["home","홈"],["today","오늘의 뉴스"],["saved","즐겨찾기"],["me","내 정보"]].map(([k,n])=>btn(n,()=>{tab=k;draw();scrollTo(0,0)},tab===k)));
-  $("ai").hidden=tab!=="today"||!AI;
+  document.documentElement.style.fontSize=prof.size+"px";document.documentElement.dataset.theme=prof.theme;
+  const me=tab==="me",home=tab==="home";
+  document.querySelector("header").hidden=me;$("me").hidden=!me;$("list").hidden=me;$("tools").hidden=me;$("pages").replaceChildren();
+  $("mode").hidden=!home;$("ai").hidden=tab!=="today"||!AI;
+  $("dock").replaceChildren(...[["home","홈"],["today","오늘의 뉴스"],["saved","즐겨찾기"],["me","내 정보"]].map(([k,n])=>btn(n,()=>go(k),tab===k)));
   if(me)return profile();
-  $("chips").replaceChildren(...["전체",...new Set(all.map(a=>a.source))].map(s=>btn(s,()=>{src=s;draw()},s===src)));
+  $("mode").replaceChildren(...[["news","뉴스"],["misc","과학 잡학"]].map(([k,n])=>btn(n,()=>{mode=k;group=src="전체";page=1;draw()},mode===k)));
+  const inMode=a=>!home||(a.cat==="잡학")===(mode==="misc");
+  const groups=home&&mode==="news"?["전체",...TOPICS.slice(0,5)]:[];
+  $("chips").replaceChildren(...groups.map(g=>btn(g,()=>{group=g;src="전체";page=1;draw()},g===group)));
+  const pool=all.filter(a=>inMode(a)&&(!home||group==="전체"||a.cat===group));
+  const names=home&&(mode==="misc"||group!=="전체")?["전체",...new Set(pool.map(a=>a.source))]:[];
+  $("subs").replaceChildren(...names.map(s=>btn(s,()=>{src=s;page=1;draw()},s===src)));
   const q=$("q").value.toLowerCase();
-  const items=all.filter(a=>(src==="전체"||a.source===src)&&(tab!=="today"||!AI||AI.ids.includes(a.id))&&(tab!=="saved"||saved.includes(a.id))&&(a.title+a.summary).toLowerCase().includes(q));
+  let items=pool.filter(a=>(!home||src==="전체"||a.source===src)&&(tab!=="today"||!AI||AI.ids.includes(a.id))&&(tab!=="saved"||saved.includes(a.id))&&(a.title+a.summary).toLowerCase().includes(q));
+  if(home&&prof.topics.length)items.sort((a,b)=>b.date.slice(0,10).localeCompare(a.date.slice(0,10))||prof.topics.includes(b.cat)-prof.topics.includes(a.cat));
   if(tab==="today"&&AI){items.sort((a,b)=>AI.ids.indexOf(a.id)-AI.ids.indexOf(b.id));
     $("ai").replaceChildren(el("h2",AI.basis==="views"?"많이 본 뉴스 AI 분석":"AI가 읽은 최신 흐름"),el("p",AI.text),el("small",day(AI.at)+" 기준"))}
-  const cards=items.map(card);$("list").replaceChildren(...cards);cards.forEach(c=>io.observe(c));
-  if(!items.length)$("list").append(el("p",{saved:"기사의 ‘☆ 즐겨찾기’를 누르면 여기에 모여요."}[tab]||"표시할 기사가 없어요."));
+  paged(items);
+  if(!items.length)$("list").append(el("p",tab==="saved"?"기사의 ‘☆ 즐겨찾기’를 누르면 여기에 모여요.":"표시할 기사가 없어요."));
 }
-function input(ph,type,val){const i=el("input");i.placeholder=ph;i.type=type;i.value=val||"";i.setAttribute("aria-label",ph);return i}
+const MENU=[["name","프로필 및 닉네임","나의 프로필 정보 관리"],["topics","관심 분야 설정","관심 있는 분야를 먼저 보기"],["note","나만의 우주 노트","기억하고 싶은 과학 지식 기록"],["recent","최근 읽은 기사","이전에 읽었던 기사 다시 보기"],["alert","알림 설정","방문했을 때 새 기사 수 알림"],["look","읽기 환경 설정","글자 크기 및 화면 테마 변경"],["about","ORBIT 소개","서비스 안내"]];
 function profile(){
-  const name=input("닉네임","text",prof.name),msg=el("p");
-  const keep=(k,v)=>{prof[k]=v;save("prof",prof)};
-  name.onchange=()=>keep("name",name.value);
-  const size=el("div",null,"row");size.append(...[[15,"작게"],[16,"보통"],[19,"크게"]].map(([v,n])=>btn("글자 "+n,()=>{keep("size",v);draw()},prof.size===v)));
-  $("me").replaceChildren(el("h2",(user?.email||prof.name||"손님")+"의 공간"),el("p","즐겨찾기 "+saved.length+"개"),name,size,btn("즐겨찾기 보기",()=>{tab="saved";draw()}));
-  $("me").append(el("p","닉네임과 즐겨찾기는 이 기기에 보관돼요."));
-  if(!auth)return;
-  if(user){$("me").append(btn("로그아웃",()=>auth.signOut()));return}
-  const mail=input("이메일","email"),pw=input("비밀번호 6자 이상","password"),row=el("div",null,"row");
-  const go=f=>()=>auth[f](mail.value,pw.value).catch(e=>msg.textContent="실패했어요: "+e.code);
-  row.append(btn("회원가입",go("createUserWithEmailAndPassword")),btn("로그인",go("signInWithEmailAndPassword")));
-  $("me").append(mail,pw,row,msg);
+  const box=$("me"),row=el("div",undefined,"row");
+  if(!view){
+    const head=el("div");head.append(el("span","👤","face"),el("h2",prof.name||"우주관측자"),el("small","ORBIT Explorer, SPACE EXPLORER"));
+    const st=el("div",undefined,"stats");
+    for(const[n,t]of[[read.length,"읽은 기사"],[prof.topics.length,"탐구 주제"],[visits,"방문 기록"]]){const d=el("div");d.append(el("b",String(n)),el("small",t));st.append(d)}
+    box.replaceChildren(head,el("h2","나의 활동"),st,el("h2","개인 설정"),...MENU.map(([k,t,d])=>{const b=btn(t+"  ›",()=>open_(k));b.className="item";b.append(el("small",d));return b}));
+    return;
+  }
+  box.replaceChildren(btn("‹ 뒤로",()=>open_("")),el("h2",MENU.find(m=>m[0]===view)[1]));
+  if(view==="name"){const i=el("input");i.value=prof.name;i.placeholder="닉네임";i.maxLength=20;i.oninput=()=>keep("name",i.value);box.append(i)}
+  if(view==="topics")row.append(...TOPICS.map(t=>{const on=prof.topics.includes(t);return btn(t,()=>{keep("topics",on?prof.topics.filter(x=>x!==t):[...prof.topics,t]);draw()},on)}));
+  if(view==="note"){const i=el("textarea");i.value=prof.note;i.placeholder="오늘 알게 된 것을 적어 보세요";i.oninput=()=>keep("note",i.value);box.append(i)}
+  if(view==="recent"){const c=read.map(id=>all.find(a=>a.id===id)).filter(Boolean).map(card);box.append(...(c.length?c:[el("p","아직 읽은 기사가 없어요.")]))}
+  if(view==="alert")row.append(btn(prof.alert?"알림 켜짐":"알림 꺼짐",()=>{keep("alert",!prof.alert);draw()},prof.alert));
+  if(view==="look"){row.append(...[[15,"작게"],[16,"보통"],[19,"크게"]].map(([v,n])=>btn("글자 "+n,()=>{keep("size",v);draw()},prof.size===v)),
+    ...[["dark","어두운 화면"],["light","밝은 화면"]].map(([v,n])=>btn(n,()=>{keep("theme",v);draw()},prof.theme===v)))}
+  if(view==="about")box.append(el("p","ORBIT은 여러 나라의 우주·과학 소식을 모아 보여 줘요. 해외 기사의 제목과 요약은 AI가 작성해 틀릴 수 있으니 원문을 확인하세요."));
+  box.append(row);
 }
-if(FIREBASE){const add=n=>new Promise(r=>{const s=el("script");s.src=`https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`;s.onload=r;document.head.append(s)});
-  add("app").then(()=>add("auth")).then(()=>{firebase.initializeApp(FIREBASE);auth=firebase.auth();auth.onAuthStateChanged(u=>{user=u;draw()})})}
-$("q").oninput=draw;
+function support(){
+  tab="me";view="";draw();const box=$("me"),num="73570201563277";
+  box.replaceChildren(btn("‹ 홈으로",()=>go("home")),el("h2","ORBIT 후원하기"),el("p","후원은 사이트 운영에 큰 힘이 돼요."),el("p","국민은행 "+num),el("p","예금주 양태수"),
+    btn("계좌번호 복사",async e=>{const b=e.target;try{await navigator.clipboard.writeText(num);b.textContent="복사됐어요"}catch{b.textContent="길게 눌러 복사해 주세요"}}));
+  scrollTo(0,0);
+}
+$("give").onclick=support;
+$("q").oninput=()=>{page=1;draw()};
 addEventListener("scroll",()=>$("bar").style.width=scrollY/(document.body.scrollHeight-innerHeight||1)*100+"%");
 const cv=$("sky"),g=cv.getContext("2d"),stars=Array.from({length:140},()=>[Math.random(),Math.random(),Math.random()*1.6+.3]);
 function sky(){cv.width=innerWidth;cv.height=innerHeight;g.fillStyle="#9aa8ff";for(const[x,y,r]of stars){g.beginPath();g.arc(x*cv.width,((y*cv.height-scrollY*r*.15)%cv.height+cv.height)%cv.height,r,0,7);g.fill()}}
 addEventListener("scroll",sky);addEventListener("resize",sky);sky();
 const get=f=>fetch(f,{cache:"no-store"}).then(r=>r.json()).catch(()=>null);
-(window.DEMO?Promise.resolve(window.DEMO):Promise.all([get("news.json"),get("analysis.json")])).then(([n,a])=>{all=n||[];AI=a;draw()});
+(window.DEMO?Promise.resolve(window.DEMO):Promise.all([get("news.json"),get("analysis.json")])).then(([n,a])=>{
+  all=(n||[]).map(x=>({cat:"우주",...x}));AI=a&&a.ids?a:null;
+  const last=load("last",""),fresh=all.filter(x=>last&&x.date>last).length;
+  if(prof.alert&&fresh)$("note").textContent="🔔 지난 방문 뒤 새 기사 "+fresh+"건";
+  if(all[0])save("last",all[0].date);draw()});
 draw();
 </script></body></html>
