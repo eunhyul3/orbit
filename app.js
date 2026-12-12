@@ -53,7 +53,7 @@ function renderHome(){
   $("#featured-grid").innerHTML=ranked.length?ranked.slice(0,3).map(featureCard).join(""):`<div class="empty-state">한국·미국 과학 기사를 수집하고 있습니다.</div>`;
   $("#latest-list").innerHTML=mainArticles.slice(0,8).map(articleRow).join("") || `<div class="empty-state">한국·미국 기사를 수신 중입니다.</div>`;
   const prefs=local.get("interests",[]);
-  $("#home-interest-options input").forEach(x=>x.checked=prefs.includes(x.value));
+  $$("#home-interest-options input").forEach(x=>x.checked=prefs.includes(x.value));
   const selected=prefs.length?mainArticles.filter(a=>prefs.includes(categoryOf(a))).slice(0,5):[];
   $("#interest-feed").innerHTML=selected.map(articleRow).join("") || `<div class="empty-state">관심 분야를 선택하고 저장하면 관련 기사가 여기에 모입니다.</div>`;
 }
@@ -93,8 +93,8 @@ function renderProfile(){
 function route(name, options={}){
   if(name!=="article") state.lastRoute=name;
   state.route=name;
-  $(".page").forEach(p=>p.classList.toggle("active",p.dataset.page===name));
-  $("[data-route]").forEach(a=>a.classList.toggle("active",a.dataset.route===name));
+  $$(".page").forEach(p=>p.classList.toggle("active",p.dataset.page===name));
+  $$("[data-route]").forEach(a=>a.classList.toggle("active",a.dataset.route===name));
   if(name==="home")renderHome(); if(name==="today"){state.page=1;renderToday();} if(name==="archive")renderArchive(); if(name==="favorites")renderFavorites(); if(name==="profile")renderProfile();
   if(options.scroll!==false) window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -143,7 +143,7 @@ async function authSubmit(e){
   state.user=result.data.user;renderProfile();msg.textContent=state.authMode==="signup"?"가입 요청이 완료되었습니다. 이메일 인증이 필요할 수 있습니다.":"로그인되었습니다.";toast(msg.textContent);
 }
 async function saveInterests(){
-  const values=$("#home-interest-options input:checked").map(x=>x.value);local.set("interests",values);
+  const values=$$("#home-interest-options input:checked").map(x=>x.value);local.set("interests",values);
   renderHome();
   if(supabase&&state.user){const {error}=await supabase.from("profiles").upsert({id:state.user.id,interests:values});if(error)toast("저장 실패: "+error.message);else toast("관심 분야를 계정에 저장했습니다.");}
   else toast("관심 분야를 이 기기에 저장했습니다.");
@@ -199,7 +199,7 @@ document.addEventListener("click",e=>{
   const open=e.target.closest("[data-open]");if(open){openArticle(open.dataset.open);return;}
   const archive=e.target.closest("[data-archive]");if(archive){state.archive=archive.dataset.archive;renderArchive();return;}
   const archiveCountry=e.target.closest("[data-archive-country]");if(archiveCountry){state.archiveCountry=archiveCountry.dataset.archiveCountry;renderArchive();return;}
-  const japan=e.target.closest("[data-japan-open]");if(japan){e.preventDefault();state.country="JP";state.category="all";state.selectedDate=null;route("today");$("[data-country]").forEach(x=>x.classList.toggle("active",x.dataset.country==="JP"));renderToday();return;}
+  const japan=e.target.closest("[data-japan-open]");if(japan){e.preventDefault();state.country="JP";state.category="all";state.selectedDate=null;route("today");$$("[data-country]").forEach(x=>x.classList.toggle("active",x.dataset.country==="JP"));renderToday();return;}
   const page=e.target.closest("[data-pg]");if(page){state.page=Number(page.dataset.pg);renderToday();return;}
   const day=e.target.closest("[data-date]");if(day){state.selectedDate=state.selectedDate===day.dataset.date?null:day.dataset.date;state.page=1;renderToday();return;}
   const country=e.target.closest("[data-country]");if(country){state.country=country.dataset.country;state.page=1;$$("[data-country]").forEach(x=>x.classList.toggle("active",x===country));renderToday();return;}
