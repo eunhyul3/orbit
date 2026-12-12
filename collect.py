@@ -6,6 +6,11 @@ from email.utils import parsedate_to_datetime
 
 OUT = "news.json"
 MAX_PER_FEED = 25
+DIRECT_FEEDS = [
+    ("JP", "일본", "https://news.yahoo.co.jp/rss/categories/science.xml", "Yahoo!ニュース"),
+    ("US", "미국", "https://www.nasa.gov/news-release/feed/", "NASA"),
+    ("US", "미국", "https://science.nasa.gov/feed/", "NASA Science"),
+]
 QUERIES = [
     ("KR","한국","과학 OR 우주 OR 인공지능 OR 바이오 OR 반도체","ko","KR","KR:ko"),
     ("US","미국","science OR space OR NASA OR AI research OR biotechnology","en","US","US:en"),
@@ -40,6 +45,29 @@ def fetch_feed(country, country_name, query, hl, gl, ceid):
         key=hashlib.sha1((title+"|"+link).encode()).hexdigest()[:16]
         items.append({"id":key,"title":title,"description":desc[:900],"summary":"","analysis":"","url":link,"source":source or "Google News RSS","country":country,"country_name":country_name,"category":guess_category(title+" "+desc),"published_at":pub,"score":0})
     return items
+
+def fetch_direct_feed(country, country_name, url, source_label):
+    req=urllib.request.Request(url,headers={"User-Agent":"ORBITScienceNews/1.0 (RSS reader)"})
+    with urllib.request.urlopen(req,timeout=25) as response: raw=response.read()
+    root=ET.fromstring(raw)
+    items=[]
+    for item in root.findall(".//item")[:MAX_PER_FEED]:
+        original_title=clean(get_text(item,["title"]))
+        link=get_text(item,["link"]).strip()
+        desc=clean(get_text(item,["description"]))
+        pub=parse_date(get_text(item,["pubDate","published","updated"]))
+        publisher=""
+        title=original_title
+        if source_label=="Yahoo!ニュース":
+            match=re.match(r"^(.*?)[（(]([^（）()]+)[）)]$",original_title)
+            if match:
+                title=match.group(1).strip()
+                publisher=match.group(2).strip()
+        if not title or not link:continue
+        key=hashlib.sha1(re.sub(r"\\s+"," ",title).lower().encode()).hexdigest()[:16]
+        items.append({"id":key,"title":title,"description":desc[:900],"summary":"","analysis":"","url":link,"source":source_label,"publisher":publisher,"country":country,"country_name":country_name,"category":guess_category(title+" "+desc),"published_at":pub,"score":0})
+    return items
+
 def guess_category(text):
     t=text.lower()
     rules=[
@@ -61,9 +89,16 @@ def main():
             print(f"[OK] {args[0]}: {len(rows)} articles")
         except Exception as exc: print(f"[WARN] {args[0]} feed failed: {exc}")
         time.sleep(.4)
+    for args in DIRECT_FEEDS:
+        try:
+            rows=fetch_direct_feed(*args);all_items.extend(rows)
+            print(f"[OK] {args[3]}: {len(rows)} articles")
+        except Exception as exc: print(f"[WARN] {args[3]} feed failed: {exc}")
+        time.sleep(.4)
     unique={}
     for item in all_items:
-        if item["id"] not in unique:unique[item["id"]]=item
+        if item["id"] not in unique or item.get("source","") in ("NASA","NASA Science","Yahoo!ニュース"):
+            unique[item["id"]]=item
     rows=sorted(unique.values(),key=lambda x:x["published_at"],reverse=True)
     # Preserve a bounded rolling archive; the original publisher remains the source of truth.
     rows=rows[:100]
