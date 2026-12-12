@@ -1,114 +1,207 @@
 #!/usr/bin/env python3
-"""ORBIT public RSS collector. Collects headlines/metadata and links, not full copyrighted articles."""
-import json, re, hashlib, html, os, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+"""ORBIT rolling four-month science archive. Stores public metadata and original links only."""
+import json, re, hashlib, html, time, calendar, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 
 OUT = "news.json"
-MAX_PER_FEED = 25
+MAX_PER_FEED = 50
+MAX_ARCHIVE = 300
+
 ALLOWED_SOURCES = {
-    "KR": ("연합뉴스","뉴시스","뉴스1","한겨레","한국경제","매일경제","YTN","KBS","MBC","SBS","동아사이언스","전자신문","조선비즈","사이언스타임즈"),
-    "US": ("NASA","Reuters","Associated Press","AP News","The New York Times","The Washington Post","Nature","Science","Scientific American","ScienceDaily","Space.com","Live Science","MIT News","Phys.org"),
+    "KR": ("연합뉴스","뉴시스","뉴스1","한겨레","한국경제","매일경제","YTN","KBS","MBC","SBS","동아사이언스","전자신문","조선비즈","사이언스타임즈","서울경제","머니투데이","이데일리","디지털데일리","ZDNet Korea","IT조선","테크M","지디넷코리아"),
+    "US": ("NASA","Reuters","Associated Press","AP News","The New York Times","The Washington Post","Nature","Science","Scientific American","ScienceDaily","Space.com","Live Science","MIT News","Phys.org","New Scientist","The Guardian","BBC","CNN","NPR","National Geographic","NOAA","NSF","University","Stanford","Harvard","Caltech","Johns Hopkins","Princeton","Berkeley","The Conversation","IEEE Spectrum","Ars Technica","Wired"),
     "JP": ("NHK","朝日新聞","読売新聞","毎日新聞","日本経済新聞","共同通信","時事通信","Yahoo!ニュース"),
 }
-DIRECT_FEEDS = [
-    ("JP", "일본", "https://news.yahoo.co.jp/rss/categories/science.xml", "Yahoo!ニュース"),
-    ("US", "미국", "https://www.nasa.gov/news-release/feed/", "NASA"),
-    ("US", "미국", "https://science.nasa.gov/feed/", "NASA Science"),
-]
+
+# Field-focused searches ensure that the archive is not dominated by AI/space headlines.
 QUERIES = [
-    ("KR","한국","과학 OR 우주 OR 인공지능 OR 바이오 OR 반도체","ko","KR","KR:ko"),
-    ("US","미국","science OR space OR NASA OR AI research OR biotechnology","en","US","US:en"),
-    ("JP","일본","科学 OR 宇宙 OR AI OR 生命科学 OR 技術","ja","JP","JP:ja"),
+    ("KR","한국","우주 천문 행성 은하 우주탐사","ko","KR","KR:ko","우주"),
+    ("KR","한국","물리학 양자 입자 핵융합 물리 연구","ko","KR","KR:ko","물리학"),
+    ("KR","한국","생명과학 유전자 세포 바이오 생명공학","ko","KR","KR:ko","생명과학"),
+    ("KR","한국","지구과학 기후 해양 지질 대기 지진","ko","KR","KR:ko","지구과학"),
+    ("KR","한국","화학 분자 화학반응 촉매 신소재 고분자","ko","KR","KR:ko","화학"),
+    ("KR","한국","첨단기술 인공지능 반도체 로봇 양자컴퓨터","ko","KR","KR:ko","기술"),
+    ("US","미국","space astronomy planets galaxies telescope exploration","en","US","US:en","우주"),
+    ("US","미국","physics quantum particle fusion relativity physics research","en","US","US:en","물리학"),
+    ("US","미국","biology genetics cells biotechnology life science research","en","US","US:en","생명과학"),
+    ("US","미국","earth science climate ocean geology atmosphere earthquake","en","US","US:en","지구과학"),
+    ("US","미국","chemistry molecules chemical reactions catalysts materials science","en","US","US:en","화학"),
+    ("US","미국","technology artificial intelligence semiconductors robotics engineering","en","US","US:en","기술"),
 ]
+DIRECT_FEEDS = [
+    ("JP", "일본", "https://news.yahoo.co.jp/rss/categories/science.xml", "Yahoo!ニュース", "과학"),
+    ("US", "미국", "https://www.nasa.gov/news-release/feed/", "NASA", "우주"),
+    ("US", "미국", "https://science.nasa.gov/feed/", "NASA Science", "우주"),
+]
+
 def clean(s):
-    return re.sub(r"\s+"," ",html.unescape(re.sub(r"<[^>]+>"," ",s or ""))).strip()
+    return re.sub(r"\\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+
 def parse_date(value):
-    if not value:return datetime.now(timezone.utc).isoformat()
-    try:return parsedate_to_datetime(value).astimezone(timezone.utc).isoformat()
-    except:return datetime.now(timezone.utc).isoformat()
+    if not value:
+        return datetime.now(timezone.utc)
+    value = value.strip()
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except Exception:
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+        return parsedate_to_datetime(value).astimezone(timezone.utc)
+    except Exception:
+        return datetime.now(timezone.utc)
+
 def get_text(node, names):
     for name in names:
-        found=node.find(name)
-        if found is not None and found.text:return found.text
+        found = node.find(name)
+        if found is not None and found.text:
+            return found.text
     return ""
-def fetch_feed(country, country_name, query, hl, gl, ceid):
-    params=urllib.parse.urlencode({"q":query,"hl":hl,"gl":gl,"ceid":ceid})
-    url="https://news.google.com/rss/search?"+params
-    req=urllib.request.Request(url,headers={"User-Agent":"ORBITScienceNews/1.0 (RSS reader)"})
-    with urllib.request.urlopen(req,timeout=25) as response: raw=response.read()
-    root=ET.fromstring(raw)
-    items=[]
-    for item in root.findall(".//item")[:MAX_PER_FEED]:
-        title=clean(get_text(item,["title"]))
-        link=get_text(item,["link"]).strip()
-        desc=clean(get_text(item,["description"]))
-        source_node=item.find("source")
-        source=clean(source_node.text if source_node is not None else "")
-        allowed=ALLOWED_SOURCES.get(country, ())
-        if allowed and not any(name.lower() in source.lower() for name in allowed):continue
-        pub=parse_date(get_text(item,["pubDate"]))
-        if not title or not link:continue
-        key=hashlib.sha1(re.sub(r"\s+"," ",title).lower().encode()).hexdigest()[:16]
-        items.append({"id":key,"title":title,"description":desc[:900],"summary":"","analysis":"","url":link,"source":source or "Google News RSS","country":country,"country_name":country_name,"category":guess_category(title+" "+desc),"published_at":pub,"score":0})
-    return items
 
-def fetch_direct_feed(country, country_name, url, source_label):
-    req=urllib.request.Request(url,headers={"User-Agent":"ORBITScienceNews/1.0 (RSS reader)"})
-    with urllib.request.urlopen(req,timeout=25) as response: raw=response.read()
-    root=ET.fromstring(raw)
-    items=[]
-    for item in root.findall(".//item")[:MAX_PER_FEED]:
-        original_title=clean(get_text(item,["title"]))
-        link=get_text(item,["link"]).strip()
-        desc=clean(get_text(item,["description"]))
-        pub=parse_date(get_text(item,["pubDate","published","updated"]))
-        publisher=""
-        title=original_title
-        if source_label=="Yahoo!ニュース":
-            match=re.match(r"^(.*?)[（(]([^（）()]+)[）)]$",original_title)
-            if match:
-                title=match.group(1).strip()
-                publisher=match.group(2).strip()
-        if not title or not link:continue
-        key=hashlib.sha1(re.sub(r"\s+"," ",title).lower().encode()).hexdigest()[:16]
-        items.append({"id":key,"title":title,"description":desc[:900],"summary":"","analysis":"","url":link,"source":source_label,"publisher":publisher,"country":country,"country_name":country_name,"category":guess_category(title+" "+desc),"published_at":pub,"score":0})
-    return items
-
-def guess_category(text):
-    t=text.lower()
-    rules=[
-      ("우주",["space","nasa","우주","행성","은하","천문","항공우주","달 탐사","화성"]),
-      ("생명과학",["biology","biotech","gene","cell","생명","바이오","유전자","세포","의학","질병"]),
-      ("지구과학",["climate","earth","ocean","지구","기후","해양","지질","대기","환경"]),
-      ("물리학",["quantum","physics","particle","양자","물리","입자","핵융합"]),
-      ("화학",["chemistry","molecule","chemical","화학","분자","신소재"]),
-      ("기술",["technology","artificial intelligence","robot","semiconductor","ai","기술","인공지능","로봇","반도체"])
+def guess_category(text, fallback="과학"):
+    t = (text or "").lower()
+    rules = [
+        ("화학", ["chemistry","chemical","molecule","catalyst","polymer","molecular","분자","화학","촉매","고분자","화학반응","원소","합성"]),
+        ("물리학", ["physics","quantum","particle","fusion","relativity","gravitational","물리","양자","입자","핵융합","중력파","시공간","광자"]),
+        ("생명과학", ["biology","biotech","gene","genetic","cell","genome","protein","생명","바이오","유전자","세포","단백질","유전체","의학"]),
+        ("지구과학", ["earth science","climate","ocean","geology","atmosphere","earthquake","volcano","기후","해양","지질","대기","지진","화산","빙하"]),
+        ("우주", ["space","astronomy","planet","galaxy","cosmic","telescope","mars","moon","우주","행성","은하","천문","망원경","화성","달 탐사"]),
+        ("기술", ["technology","artificial intelligence","robot","semiconductor","computer","software","ai ","인공지능","로봇","반도체","기술","컴퓨터","양자컴퓨터"]),
     ]
-    for cat,words in rules:
-        if any(w in t for w in words):return cat
-    return "과학"
+    for category, words in rules:
+        if any(word in t for word in words):
+            return category
+    return fallback
+
+def source_allowed(country, source):
+    normalized = (source or "").casefold()
+    return any(name.casefold() in normalized for name in ALLOWED_SOURCES.get(country, ()))
+
+def article_id(title, url):
+    seed = re.sub(r"\\s+", " ", title).strip().lower() + "|" + (url or "").split("?")[0]
+    return hashlib.sha1(seed.encode("utf-8")).hexdigest()[:16]
+
+def score_article(title, description):
+    text = ((title or "") + " " + (description or "")).lower()
+    terms = ["discovery","breakthrough","first ever","new species","new planet","nasa","quantum","fusion","clinical trial","new material","발견","최초","신종","신물질","양자","핵융합","우주망원경","반도체"]
+    return min(10, sum(1 for term in terms if term in text))
+
+def fetch_feed(country, country_name, query, hl, gl, ceid, category):
+    params = urllib.parse.urlencode({"q": query + " when:4m", "hl": hl, "gl": gl, "ceid": ceid})
+    url = "https://news.google.com/rss/search?" + params
+    req = urllib.request.Request(url, headers={"User-Agent": "ORBITScienceNews/2.0"})
+    with urllib.request.urlopen(req, timeout=25) as response:
+        root = ET.fromstring(response.read())
+    items = []
+    for item in root.findall(".//item")[:MAX_PER_FEED]:
+        title = clean(get_text(item, ["title"]))
+        link = get_text(item, ["link"]).strip()
+        desc = clean(get_text(item, ["description"]))
+        source_node = item.find("source")
+        source = clean(source_node.text if source_node is not None else "")
+        if not title or not link or not source_allowed(country, source):
+            continue
+        published = parse_date(get_text(item, ["pubDate"])).isoformat()
+        assigned = guess_category(title + " " + desc, category)
+        items.append({
+            "id": article_id(title, link), "title": title, "description": desc[:900],
+            "summary": "", "analysis": "", "url": link, "source": source,
+            "country": country, "country_name": country_name, "category": assigned,
+            "published_at": published, "score": score_article(title, desc)
+        })
+    return items
+
+def fetch_direct_feed(country, country_name, url, source_label, fallback_category):
+    req = urllib.request.Request(url, headers={"User-Agent": "ORBITScienceNews/2.0"})
+    with urllib.request.urlopen(req, timeout=25) as response:
+        root = ET.fromstring(response.read())
+    items = []
+    for item in root.findall(".//item")[:MAX_PER_FEED]:
+        original_title = clean(get_text(item, ["title"]))
+        link = get_text(item, ["link"]).strip()
+        desc = clean(get_text(item, ["description"]))
+        published = parse_date(get_text(item, ["pubDate", "published", "updated"])).isoformat()
+        publisher, title = "", original_title
+        if source_label == "Yahoo!ニュース":
+            match = re.match(r"^(.*?)[（(]([^（）()]+)[）)]$", original_title)
+            if match:
+                title, publisher = match.group(1).strip(), match.group(2).strip()
+            if not publisher:
+                continue
+        if not title or not link:
+            continue
+        category = guess_category(title + " " + desc, fallback_category)
+        items.append({
+            "id": article_id(title, link), "title": title, "description": desc[:900],
+            "summary": "", "analysis": "", "url": link, "source": source_label,
+            "publisher": publisher, "country": country, "country_name": country_name,
+            "category": category, "published_at": published,
+            "score": score_article(title, desc)
+        })
+    return items
+
+def four_month_cutoff(now):
+    month_index = now.year * 12 + now.month - 1 - 4
+    year, month0 = divmod(month_index, 12)
+    month = month0 + 1
+    day = min(now.day, calendar.monthrange(year, month)[1])
+    return now.replace(year=year, month=month, day=day)
+
 def main():
-    all_items=[]
+    now = datetime.now(timezone.utc)
+    cutoff = four_month_cutoff(now)
+    existing = []
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            existing = json.load(f)
+        if not isinstance(existing, list):
+            existing = []
+    except (FileNotFoundError, json.JSONDecodeError):
+        existing = []
+
+    collected = []
     for args in QUERIES:
         try:
-            rows=fetch_feed(*args);all_items.extend(rows)
-            print(f"[OK] {args[0]}: {len(rows)} articles")
-        except Exception as exc: print(f"[WARN] {args[0]} feed failed: {exc}")
-        time.sleep(.4)
+            rows = fetch_feed(*args)
+            collected.extend(rows)
+            print(f"[OK] {args[0]} / {args[6]}: {len(rows)}")
+        except Exception as exc:
+            print(f"[WARN] {args[0]} / {args[6]} feed failed: {exc}")
+        time.sleep(.25)
+
     for args in DIRECT_FEEDS:
         try:
-            rows=fetch_direct_feed(*args);all_items.extend(rows)
-            print(f"[OK] {args[3]}: {len(rows)} articles")
-        except Exception as exc: print(f"[WARN] {args[3]} feed failed: {exc}")
-        time.sleep(.4)
-    unique={}
-    for item in all_items:
-        if item["id"] not in unique or item.get("source","") in ("NASA","NASA Science","Yahoo!ニュース"):
-            unique[item["id"]]=item
-    rows=sorted(unique.values(),key=lambda x:x["published_at"],reverse=True)
-    # Preserve a bounded rolling archive; the original publisher remains the source of truth.
-    rows=rows[:100]
-    with open(OUT,"w",encoding="utf-8") as f:json.dump(rows,f,ensure_ascii=False,indent=2)
-    print(f"[DONE] wrote {len(rows)} articles to {OUT}")
-if __name__=="__main__":main()
+            rows = fetch_direct_feed(*args)
+            collected.extend(rows)
+            print(f"[OK] {args[3]}: {len(rows)}")
+        except Exception as exc:
+            print(f"[WARN] {args[3]} feed failed: {exc}")
+        time.sleep(.25)
+
+    unique = {}
+    for item in existing + collected:
+        if not isinstance(item, dict) or not item.get("title") or not item.get("url"):
+            continue
+        country = item.get("country", "")
+        source = item.get("source", "")
+        if country in ALLOWED_SOURCES and not source_allowed(country, source):
+            continue
+        if country == "JP" and source == "Yahoo!ニュース" and not item.get("publisher"):
+            continue
+        published = parse_date(item.get("published_at", ""))
+        if published < cutoff or published > now.replace(hour=23, minute=59, second=59):
+            continue
+        item["published_at"] = published.isoformat()
+        item["category"] = guess_category(item.get("title", "") + " " + item.get("description", ""), item.get("category", "과학"))
+        item["score"] = item.get("score", 0) or score_article(item.get("title", ""), item.get("description", ""))
+        key = item.get("id") or article_id(item["title"], item["url"])
+        if key not in unique or item.get("summary"):
+            unique[key] = item
+
+    rows = sorted(unique.values(), key=lambda x: x["published_at"], reverse=True)[:MAX_ARCHIVE]
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(rows, f, ensure_ascii=False, indent=2)
+    print(f"[DONE] rolling archive: {len(rows)} articles (4 months, maximum {MAX_ARCHIVE})")
+
+if __name__ == "__main__":
+    main()
