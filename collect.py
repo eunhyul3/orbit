@@ -209,7 +209,7 @@ def main():
             print(f"[OK] {args[3]}: {len(rows)}")
         except Exception as exc:
             print(f"[WARN] {args[3]} feed failed: {exc}")
-        time.sleep(.25)
+        time.sleep(1.0)
 
     unique = {}
     for item in existing + collected:
