@@ -6,6 +6,11 @@ from email.utils import parsedate_to_datetime
 
 OUT = "news.json"
 MAX_PER_FEED = 25
+ALLOWED_SOURCES = {
+    "KR": ("연합뉴스","뉴시스","뉴스1","한겨레","한국경제","매일경제","YTN","KBS","MBC","SBS","동아사이언스","전자신문","조선비즈","사이언스타임즈"),
+    "US": ("NASA","Reuters","Associated Press","AP News","The New York Times","The Washington Post","Nature","Science","Scientific American","ScienceDaily","Space.com","Live Science","MIT News","Phys.org"),
+    "JP": ("NHK","朝日新聞","読売新聞","毎日新聞","日本経済新聞","共同通信","時事通信","Yahoo!ニュース"),
+}
 DIRECT_FEEDS = [
     ("JP", "일본", "https://news.yahoo.co.jp/rss/categories/science.xml", "Yahoo!ニュース"),
     ("US", "미국", "https://www.nasa.gov/news-release/feed/", "NASA"),
@@ -40,6 +45,8 @@ def fetch_feed(country, country_name, query, hl, gl, ceid):
         desc=clean(get_text(item,["description"]))
         source_node=item.find("source")
         source=clean(source_node.text if source_node is not None else "")
+        allowed=ALLOWED_SOURCES.get(country, ())
+        if allowed and not any(name.lower() in source.lower() for name in allowed):continue
         pub=parse_date(get_text(item,["pubDate"]))
         if not title or not link:continue
         key=hashlib.sha1((title+"|"+link).encode()).hexdigest()[:16]
@@ -64,7 +71,7 @@ def fetch_direct_feed(country, country_name, url, source_label):
                 title=match.group(1).strip()
                 publisher=match.group(2).strip()
         if not title or not link:continue
-        key=hashlib.sha1(re.sub(r"\\s+"," ",title).lower().encode()).hexdigest()[:16]
+        key=hashlib.sha1(re.sub(r"\s+"," ",title).lower().encode()).hexdigest()[:16]
         items.append({"id":key,"title":title,"description":desc[:900],"summary":"","analysis":"","url":link,"source":source_label,"publisher":publisher,"country":country,"country_name":country_name,"category":guess_category(title+" "+desc),"published_at":pub,"score":0})
     return items
 
