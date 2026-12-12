@@ -109,7 +109,7 @@ def score_article(title, description):
     return min(10, sum(1 for term in terms if term in text))
 
 def fetch_feed(country, country_name, query, hl, gl, ceid, category):
-    params = urllib.parse.urlencode({"q": query + " when:4m", "hl": hl, "gl": gl, "ceid": ceid})
+    params = urllib.parse.urlencode({"q": query, "hl": hl, "gl": gl, "ceid": ceid})
     url = "https://news.google.com/rss/search?" + params
     req = urllib.request.Request(url, headers={"User-Agent": "ORBITScienceNews/2.0"})
     with urllib.request.urlopen(req, timeout=25) as response:
