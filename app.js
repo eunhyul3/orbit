@@ -54,7 +54,7 @@ function renderHome(){
   $("#latest-list").innerHTML=mainArticles.slice(0,8).map(articleRow).join("") || `<div class="empty-state">한국·미국 기사를 수신 중입니다.</div>`;
   const prefs=local.get("interests",[]);
   $("#home-interest-options input").forEach(x=>x.checked=prefs.includes(x.value));
-  const selected=mainArticles.filter(a=>prefs.length===0 || prefs.includes(categoryOf(a))).slice(0,5);
+  const selected=prefs.length?mainArticles.filter(a=>prefs.includes(categoryOf(a))).slice(0,5):[];
   $("#interest-feed").innerHTML=selected.map(articleRow).join("") || `<div class="empty-state">관심 분야를 선택하고 저장하면 관련 기사가 여기에 모입니다.</div>`;
 }
 function renderToday(){
