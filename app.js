@@ -59,7 +59,7 @@ function renderToday(){
   $("#today-list").innerHTML=visible.map(articleRow).join("") || '<div class="empty-state">조건에 맞는 기사가 없습니다. 다른 분야나 국가를 선택해 보세요.</div>';
   $("#article-count").textContent=items.length+" ARTICLES · MAX 100";
   $("#list-range").textContent=items.length?String(start+1).padStart(2,"0")+" — "+String(Math.min(start+state.pageSize,items.length)).padStart(2,"0")+" / "+items.length:"NO SIGNALS";
-  $("#pagination").innerHTML=pages>1?Array.from({length:pages},(_,i)=>'<button class="page-number '+(state.page===i+1?"active":"")+'" data-page="'+(i+1)+'">'+(i+1)+'</button>').join(""):"";
+  $("#pagination").innerHTML=pages>1?Array.from({length:pages},(_,i)=>'<button class="page-number '+(state.page===i+1?"active":"")+'" data-pg="'+(i+1)+'">'+(i+1)+'</button>').join(""):"";
   renderCalendar();
 }
 function renderArchive(){
