@@ -8,7 +8,7 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
 
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { articles: [], route: "home", country: "all", category: "all", archive: "all", user: null, authMode: "login", lastRoute: "home", page: 1, pageSize: 20, selectedDate: null, calendarMonth: new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0") };
+const state = { articles: [], route: "home", country: "all", category: "all", archive: "all", archiveCountry: "all", user: null, authMode: "login", lastRoute: "home", page: 1, pageSize: 20, selectedDate: null, knownArticleIds: new Set(), calendarMonth: new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0") };
 const local = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem("orbit:"+key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { localStorage.setItem("orbit:"+key, JSON.stringify(value)); }
@@ -48,24 +48,30 @@ function featureCard(a, i){
   return `<article class="feature-card" data-open="${escapeHTML(a.id)}"><span class="card-kicker">SIGNAL 0${i+1} / ${escapeHTML((a.country||"GLOBAL").toUpperCase())}</span><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.summary || a.description || "새롭게 도착한 과학 뉴스입니다. 원문에서 더 자세한 내용을 확인하세요.")}</p><div class="card-foot"><span>${escapeHTML(categoryOf(a))} · ${escapeHTML(a.publisher ? a.source+" · "+a.publisher : a.source||"ORBIT")}</span><span>EXPLORE ↗</span></div></article>`;
 }
 function renderHome(){
-  const ranked=[...state.articles].sort((a,b)=>(b.score||0)-(a.score||0));
-  $("#featured-grid").innerHTML=ranked.length?ranked.slice(0,3).map(featureCard).join(""):`<div class="empty-state">아직 수집된 기사가 없습니다. 자동 수집이 실행되면 이곳에 최신 기사가 표시됩니다.</div>`;
-  $("#latest-list").innerHTML=state.articles.slice(0,6).map(articleRow).join("") || `<div class="empty-state">수신된 기사가 없습니다.</div>`;
+  const mainArticles=state.articles.filter(a=>["KR","US"].includes(a.country));
+  const ranked=[...mainArticles].sort((a,b)=>(b.score||0)-(a.score||0));
+  $("#featured-grid").innerHTML=ranked.length?ranked.slice(0,3).map(featureCard).join(""):`<div class="empty-state">한국·미국 과학 기사를 수집하고 있습니다.</div>`;
+  $("#latest-list").innerHTML=mainArticles.slice(0,8).map(articleRow).join("") || `<div class="empty-state">한국·미국 기사를 수신 중입니다.</div>`;
+  const prefs=local.get("interests",[]);
+  $("#home-interest-options input").forEach(x=>x.checked=prefs.includes(x.value));
+  const selected=mainArticles.filter(a=>prefs.length===0 || prefs.includes(categoryOf(a))).slice(0,5);
+  $("#interest-feed").innerHTML=selected.map(articleRow).join("") || `<div class="empty-state">관심 분야를 선택하고 저장하면 관련 기사가 여기에 모입니다.</div>`;
 }
 function renderToday(){
   const items=filteredArticles(), pages=Math.max(1,Math.ceil(items.length/state.pageSize));
   state.page=Math.min(state.page,pages);
   const start=(state.page-1)*state.pageSize, visible=items.slice(start,start+state.pageSize);
   $("#today-list").innerHTML=visible.map(articleRow).join("") || '<div class="empty-state">조건에 맞는 기사가 없습니다. 다른 분야나 국가를 선택해 보세요.</div>';
-  $("#article-count").textContent=items.length+" ARTICLES · MAX 100";
+  $("#article-count").textContent=items.length+" ARTICLES · 4-MONTH ARCHIVE / MAX 300";
   $("#list-range").textContent=items.length?String(start+1).padStart(2,"0")+" — "+String(Math.min(start+state.pageSize,items.length)).padStart(2,"0")+" / "+items.length:"NO SIGNALS";
   $("#pagination").innerHTML=pages>1?Array.from({length:pages},(_,i)=>'<button class="page-number '+(state.page===i+1?"active":"")+'" data-pg="'+(i+1)+'">'+(i+1)+'</button>').join(""):"";
   renderCalendar();
 }
 function renderArchive(){
-  const items=state.archive==="all"?state.articles:state.articles.filter(a=>categoryOf(a)===state.archive);
-  $("#archive-title").textContent=state.archive==="all"?"전체 탐사 기록":`${state.archive} 탐사 기록`;
-  $("#archive-list").innerHTML=items.map(articleRow).join("") || `<div class="empty-state">이 분야의 기사가 아직 없습니다.</div>`;
+  const items=state.articles.filter(a=>(state.archive==="all" || categoryOf(a)===state.archive) && (state.archiveCountry==="all" || a.country===state.archiveCountry)).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at));
+  $("#archive-title").textContent=(state.archive==="all"?"전체 탐사 기록":`${state.archive} 탐사 기록`)+" · "+items.length+"건";
+  $("#archive-country-filters").querySelectorAll("[data-archive-country]").forEach(x=>x.classList.toggle("active",x.dataset.archiveCountry===state.archiveCountry));
+  $("#archive-list").innerHTML=items.map(articleRow).join("") || `<div class="empty-state">선택한 국가·분야의 기사가 아직 없습니다. 다른 국가를 선택하거나 다음 자동 수집을 기다려 주세요.</div>`;
 }
 function renderFavorites(){
   const ids=favorites(); const items=state.articles.filter(a=>ids.includes(a.id));
@@ -79,20 +85,18 @@ function renderProfile(){
   $("#header-user").textContent=state.user?.email?.split("@")[0] || "내 정보";
   $("#logout-button").classList.toggle("hidden",!state.user);
   $("#donation-number").textContent="735702-01-563277";
-  const prefs=local.get("interests",[]);
-  $$("#interest-options input").forEach(x=>x.checked=prefs.includes(x.value));
   $("#notification-toggle").classList.toggle("on",local.get("notifications",false));
   $("#notification-toggle").setAttribute("aria-pressed",String(local.get("notifications",false)));
   $("#digest-toggle").classList.toggle("on",local.get("digest",true));
   $("#digest-toggle").setAttribute("aria-pressed",String(local.get("digest",true)));
 }
-function route(name){
+function route(name, options={}){
   if(name!=="article") state.lastRoute=name;
   state.route=name;
-  $$(".page").forEach(p=>p.classList.toggle("active",p.dataset.page===name));
-  $$("[data-route]").forEach(a=>a.classList.toggle("active",a.dataset.route===name));
+  $(".page").forEach(p=>p.classList.toggle("active",p.dataset.page===name));
+  $("[data-route]").forEach(a=>a.classList.toggle("active",a.dataset.route===name));
   if(name==="home")renderHome(); if(name==="today"){state.page=1;renderToday();} if(name==="archive")renderArchive(); if(name==="favorites")renderFavorites(); if(name==="profile")renderProfile();
-  window.scrollTo({top:0,behavior:"smooth"});
+  if(options.scroll!==false) window.scrollTo({top:0,behavior:"smooth"});
 }
 function openArticle(id){
   const a=state.articles.find(x=>x.id===id); if(!a)return;
@@ -139,15 +143,18 @@ async function authSubmit(e){
   state.user=result.data.user;renderProfile();msg.textContent=state.authMode==="signup"?"가입 요청이 완료되었습니다. 이메일 인증이 필요할 수 있습니다.":"로그인되었습니다.";toast(msg.textContent);
 }
 async function saveInterests(){
-  const values=$$("#interest-options input:checked").map(x=>x.value);local.set("interests",values);
+  const values=$("#home-interest-options input:checked").map(x=>x.value);local.set("interests",values);
+  renderHome();
   if(supabase&&state.user){const {error}=await supabase.from("profiles").upsert({id:state.user.id,interests:values});if(error)toast("저장 실패: "+error.message);else toast("관심 분야를 계정에 저장했습니다.");}
-  else toast("이 기기에 관심 분야를 저장했습니다. 계정 연동 후 여러 기기에서 동기화할 수 있습니다.");
+  else toast("관심 분야를 이 기기에 저장했습니다.");
 }
 async function toggleNotifications(){
   const enabled=!local.get("notifications",false);
-  if(enabled && "Notification" in window){const permission=await Notification.requestPermission();if(permission!=="granted"){toast("브라우저 알림 권한이 허용되지 않았습니다.");return;}}
-  else if(enabled && !("Notification" in window)){toast("이 브라우저는 알림을 지원하지 않습니다.");return;}
-  local.set("notifications",enabled);renderProfile();toast(enabled?"브라우저 알림을 켰습니다.":"브라우저 알림을 껐습니다.");
+  if(enabled && !("Notification" in window)){toast("이 브라우저는 알림을 지원하지 않습니다.");return;}
+  if(enabled && Notification.permission!=="granted"){const permission=await Notification.requestPermission();if(permission!=="granted"){toast("브라우저 알림 권한이 허용되지 않았습니다.");return;}}
+  local.set("notifications",enabled);renderProfile();
+  if(enabled){state.knownArticleIds=new Set(state.articles.map(a=>a.id));toast("이 페이지가 열려 있는 동안 새 기사를 확인합니다.");}
+  else toast("브라우저 알림을 껐습니다.");
 }
 function search(q){
   const results=state.articles.filter(a=>(a.title+" "+(a.summary||"")+" "+categoryOf(a)+" "+(a.source||"")).toLowerCase().includes(q.toLowerCase())).slice(0,8);
@@ -156,15 +163,43 @@ function search(q){
 async function loadArticles(){
   try{const res=await fetch("./news.json?ts="+Date.now());if(!res.ok)throw new Error("news.json을 읽을 수 없습니다.");const data=await res.json();state.articles=Array.isArray(data)?data:[];}
   catch(e){console.error(e);state.articles=[];}
+  state.knownArticleIds=new Set(state.articles.map(a=>a.id));
   $("#today-date").textContent=new Intl.DateTimeFormat("ko-KR",{dateStyle:"full"}).format(new Date());
   renderHome();renderToday();renderArchive();renderFavorites();
+  startNotificationPolling();
+}
+
+async function pollForNewArticles(){
+  if(!local.get("notifications",false) || !("Notification" in window) || Notification.permission!=="granted")return;
+  try{
+    const res=await fetch("./news.json?ts="+Date.now(),{cache:"no-store"});
+    if(!res.ok)return;
+    const data=await res.json();if(!Array.isArray(data))return;
+    const fresh=data.filter(a=>a.id&&!state.knownArticleIds.has(a.id));
+    state.knownArticleIds=new Set(data.map(a=>a.id));
+    if(fresh.length){
+      state.articles=data;
+      renderHome();renderToday();renderArchive();renderFavorites();
+      const majorOnly=local.get("digest",true);
+      fresh.filter(a=>!majorOnly||(Number(a.score)||0)>=2).slice(0,3).forEach(a=>{
+        const n=new Notification("ORBIT · "+a.title,{body:(a.summary||a.description||"새 과학 기사가 도착했습니다.").slice(0,120),tag:"orbit-"+a.id});
+        n.onclick=()=>{window.focus();openArticle(a.id);n.close();};
+      });
+    }
+  }catch(e){console.warn("notification polling:",e);}
+}
+function startNotificationPolling(){
+  if(window.orbitNotificationTimer)clearInterval(window.orbitNotificationTimer);
+  window.orbitNotificationTimer=setInterval(pollForNewArticles,5*60*1000);
 }
 document.addEventListener("click",e=>{
   const routeLink=e.target.closest("[data-route]");if(routeLink){e.preventDefault();location.hash=routeLink.dataset.route;route(routeLink.dataset.route);return;}
   const info=e.target.closest("[data-info]");if(info){e.preventDefault();const messages={notice:"ORBIT 공지사항: 현재 등록된 새 공지가 없습니다.",guide:"앱 사용법: 오늘의 뉴스에서 국가·분야를 고르고, 달력 날짜를 누르면 해당 날짜의 기사를 볼 수 있습니다. 별표를 누르면 즐겨찾기에 저장됩니다.",terms:"이용 안내: ORBIT는 공개된 기사 제목·요약과 원문 링크를 제공합니다. 기사 저작권은 각 발행처에 있습니다.",contact:"문의 기능은 운영자 연락처 설정 후 사용할 수 있습니다."};toast(messages[info.dataset.info]||"안내 정보를 준비 중입니다.");return;}
   const save=e.target.closest("[data-save]");if(save){e.stopPropagation();toggleFavorite(save.dataset.save);return;}
   const open=e.target.closest("[data-open]");if(open){openArticle(open.dataset.open);return;}
-  const archive=e.target.closest("[data-archive]");if(archive){state.archive=archive.dataset.archive;route("archive");return;}
+  const archive=e.target.closest("[data-archive]");if(archive){state.archive=archive.dataset.archive;renderArchive();return;}
+  const archiveCountry=e.target.closest("[data-archive-country]");if(archiveCountry){state.archiveCountry=archiveCountry.dataset.archiveCountry;renderArchive();return;}
+  const japan=e.target.closest("[data-japan-open]");if(japan){e.preventDefault();state.country="JP";route("today");$("[data-country]").forEach(x=>x.classList.toggle("active",x.dataset.country==="JP"));renderToday();return;}
   const page=e.target.closest("[data-pg]");if(page){state.page=Number(page.dataset.pg);renderToday();return;}
   const day=e.target.closest("[data-date]");if(day){state.selectedDate=state.selectedDate===day.dataset.date?null:day.dataset.date;state.page=1;renderToday();return;}
   const country=e.target.closest("[data-country]");if(country){state.country=country.dataset.country;state.page=1;$$("[data-country]").forEach(x=>x.classList.toggle("active",x===country));renderToday();return;}
@@ -179,7 +214,7 @@ $("#calendar-next").addEventListener("click",()=>{const d=new Date(state.calenda
 $("#calendar-reset").addEventListener("click",()=>{state.selectedDate=null;state.page=1;renderToday();});
 $("#check-update").addEventListener("click",()=>{$("#update-message").textContent="현재 사이트 버전: ORBIT 1.1 · 최신 배포 여부는 GitHub 저장소에서 확인할 수 있습니다.";toast("버전 정보를 확인했습니다.");});
 $("#notification-toggle").addEventListener("click",toggleNotifications);
-$("#digest-toggle").addEventListener("click",()=>{local.set("digest",!local.get("digest",true));renderProfile();toast("브리핑 설정을 변경했습니다.");});
+$("#digest-toggle").addEventListener("click",()=>{local.set("digest",!local.get("digest",true));renderProfile();toast(local.get("digest",true)?"주요 이슈 알림만 받습니다.":"새 기사 알림을 모두 받습니다.");});
 $("#logout-button").addEventListener("click",async()=>{if(supabase)await supabase.auth.signOut();state.user=null;renderProfile();toast("로그아웃했습니다.");});
 $("#copy-donation").addEventListener("click",async()=>{try{await navigator.clipboard.writeText("735702-01-563277");toast("후원 계좌번호를 복사했습니다.");}catch{toast("계좌번호: 735702-01-563277");}});
 $("#profile-open").addEventListener("click",()=>{location.hash="profile";route("profile");});
