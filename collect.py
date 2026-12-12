@@ -10,8 +10,6 @@ QUERIES = [
     ("KR","한국","과학 OR 우주 OR 인공지능 OR 바이오 OR 반도체","ko","KR","KR:ko"),
     ("US","미국","science OR space OR NASA OR AI research OR biotechnology","en","US","US:en"),
     ("JP","일본","科学 OR 宇宙 OR AI OR 生命科学 OR 技術","ja","JP","JP:ja"),
-    ("CN","중국","科学 OR 航天 OR 人工智能 OR 生物科技","zh-CN","CN","CN:zh-Hans"),
-    ("GLOBAL","글로벌","scientific discovery OR astronomy OR climate science OR quantum physics","en","GB","GB:en"),
 ]
 def clean(s):
     return re.sub(r"\s+"," ",html.unescape(re.sub(r"<[^>]+>"," ",s or ""))).strip()
@@ -68,7 +66,7 @@ def main():
         if item["id"] not in unique:unique[item["id"]]=item
     rows=sorted(unique.values(),key=lambda x:x["published_at"],reverse=True)
     # Preserve a bounded rolling archive; the original publisher remains the source of truth.
-    rows=rows[:300]
+    rows=rows[:100]
     with open(OUT,"w",encoding="utf-8") as f:json.dump(rows,f,ensure_ascii=False,indent=2)
     print(f"[DONE] wrote {len(rows)} articles to {OUT}")
 if __name__=="__main__":main()
