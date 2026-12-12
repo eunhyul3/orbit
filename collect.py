@@ -49,7 +49,7 @@ def fetch_feed(country, country_name, query, hl, gl, ceid):
         if allowed and not any(name.lower() in source.lower() for name in allowed):continue
         pub=parse_date(get_text(item,["pubDate"]))
         if not title or not link:continue
-        key=hashlib.sha1((title+"|"+link).encode()).hexdigest()[:16]
+        key=hashlib.sha1(re.sub(r"\s+"," ",title).lower().encode()).hexdigest()[:16]
         items.append({"id":key,"title":title,"description":desc[:900],"summary":"","analysis":"","url":link,"source":source or "Google News RSS","country":country,"country_name":country_name,"category":guess_category(title+" "+desc),"published_at":pub,"score":0})
     return items
 
