@@ -1,136 +1,132 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>궤도 ORBIT</title>
-<meta name="claude:search" content="우주와 과학 소식을 한국어로 모아 보는 미래적인 디자인의 뉴스 앱. 오늘의 뉴스, 검색, 저장, 내 정보 기능이 있다.">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Gothic+A1:wght@400;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#05050f;--ink:#eef0ff;--sub:#a0a3c4;--glass:#ffffff0a;--edge:#8f9bff33;--a:#b79bff;--b:#5ef2e8}
-:root[data-theme=light]{color-scheme:light;--bg:#eceeff;--ink:#17163f;--sub:#55578a;--glass:#ffffffb8;--edge:#5b4fd640;--a:#6a35c4;--b:#0a7f8c}
-*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(at 80% 0,#7b4dff40,transparent 50%) fixed,var(--bg);color:var(--ink);font:16px/1.65 "Gothic A1",system-ui,sans-serif;word-break:keep-all;padding-bottom:6rem}
-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;opacity:.7}
-#bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--a),var(--b));z-index:9}
-.wrap{max-width:64rem;margin:auto;padding:1.2rem}
-header{min-height:38vh;display:grid;place-content:center;text-align:center;position:relative;overflow:hidden}
-h1{font:900 clamp(2.8rem,12vw,6rem)/1 Orbitron,sans-serif;margin:0;background:linear-gradient(100deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-.ring{position:absolute;left:50%;top:50%;width:min(88vw,34rem);aspect-ratio:1;margin:calc(min(88vw,34rem)/-2);border:1px solid var(--edge);border-radius:50%;transform:rotateX(74deg);animation:spin 14s linear infinite}
-.ring:after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:var(--a);box-shadow:0 0 24px var(--a);top:-7px;left:50%}
-@keyframes spin{to{transform:rotateX(74deg) rotate(360deg)}}
-input,button,.panel a{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:2rem;padding:.5rem 1rem;cursor:pointer;text-decoration:none}
-input{width:100%;cursor:text;margin-bottom:.7rem}
-[aria-pressed=true]{border-color:var(--a);color:var(--a);box-shadow:0 0 14px var(--edge)}
-.row{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
-#list{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))}
-.panel{background:var(--glass);border:1px solid var(--edge);border-radius:1.4rem;padding:1.2rem;backdrop-filter:blur(12px)}
-article{opacity:0;transform:translateY(24px);transition:.5s}article.on{opacity:1;transform:none}
-h2{font-size:1.12rem;line-height:1.45;margin:.4rem 0}small{color:var(--sub)}
-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(.8rem + env(safe-area-inset-bottom));display:flex;gap:.3rem;white-space:nowrap;padding:.4rem;border-radius:3rem;background:var(--bg);border:1px solid var(--edge)}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-textarea{width:100%;min-height:9rem;font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:1rem;padding:1rem}
-#give{position:fixed;top:calc(.8rem + env(safe-area-inset-top));right:.8rem;z-index:8;background:var(--bg)}
-.item{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--edge);border-radius:0;background:none;padding:.9rem 0}.item small{display:block}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:.8rem 0 1.4rem}.stats b{display:block;font-size:1.5rem;color:var(--a)}
-.face{display:inline-grid;place-content:center;width:3.4rem;height:3.4rem;border-radius:50%;background:var(--edge);font-size:1.6rem;margin-right:.8rem;float:left}
-</style></head><body>
-<canvas id="sky"></canvas><div id="bar"></div>
-<div class="wrap"><header><div class="ring"></div><h1>ORBIT</h1><p>궤도, 우주와 과학의 오늘</p></header>
-<p id="note"></p><div class="row" id="mode"></div><section id="ai" class="panel" hidden></section>
-<section id="tools"><input id="q" placeholder="화성, 로봇, 유전자 검색" aria-label="뉴스 검색"><div class="row" id="chips"></div><div class="row" id="subs"></div></section>
-<main id="list"></main><div class="row" id="pages"></div><section id="me" class="panel" hidden></section></div>
-<button id="give">♥ 후원</button>
-<nav id="dock" aria-label="메뉴"></nav>
-<script>
-const $=id=>document.getElementById(id);
-const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
-const btn=(x,f,on)=>{const b=el("button",x);b.onclick=f;if(on!==undefined)b.setAttribute("aria-pressed",on);return b};
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const GC="__GC__";
-const hit=id=>{if(GC&&!GC.startsWith("__"))new Image().src=`https://${GC}.goatcounter.com/count?p=a/${id}&e=true&rnd=${Math.random()}`};
-const TOPICS=["우주","한국","기업","일본","중국","잡학"];
-let AI=null,all=[],tab="home",mode="news",group="전체",src="전체",page=1,view="",
-saved=load("saved",[]),read=load("read",[]),prof=load("prof",{}),visits=load("visits",0)+1;
-prof={name:"",size:16,theme:"dark",topics:[],note:"",alert:false,...prof};save("visits",visits);
-const keep=(k,v)=>{prof[k]=v;save("prof",prof)};
-const day=d=>new Date(d).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"});
-const go=t=>{tab=t;view="";page=1;draw();scrollTo(0,0)};
-const open_=v=>{tab="me";view=v;draw();scrollTo(0,0)};
-function card(a){
-  const c=el("article",undefined,"panel on"),row=el("div",undefined,"row"),link=el("a","원문 보기"),on=saved.includes(a.id);
-  link.href=a.link;link.target="_blank";link.rel="noopener";
-  link.onclick=()=>{hit(a.id);read=[a.id,...read.filter(i=>i!==a.id)].slice(0,100);save("read",read)};
-  row.append(link,btn(on?"★ 즐겨찾기":"☆ 즐겨찾기",()=>{saved=on?saved.filter(i=>i!==a.id):[...saved,a.id];save("saved",saved);draw()},on),
-    btn("공유",async e=>{const b=e.target;try{navigator.share?await navigator.share({title:a.title,url:a.link}):(await navigator.clipboard.writeText(a.link),b.textContent="복사됨")}catch{}}));
-  c.append(el("small",a.source+", "+day(a.date)+(a.original?", AI 요약":"")),el("h2",a.title),el("p",a.summary),row);return c;
-}
-function paged(items){
-  const n=Math.ceil(items.length/12)||1;page=Math.min(page,n);
-  $("list").replaceChildren(...items.slice((page-1)*12,page*12).map(card));
-  if(n<2)return;
-  const to=p=>{page=p;draw();$("mode").scrollIntoView()},from=Math.max(1,Math.min(page-2,n-4));
-  if(page>1)$("pages").append(btn("이전",()=>to(page-1)));
-  for(let p=from;p<=Math.min(n,from+4);p++)$("pages").append(btn(String(p),()=>to(p),p===page));
-  if(page<n)$("pages").append(btn("다음",()=>to(page+1)));
-}
-function draw(){
-  document.documentElement.style.fontSize=prof.size+"px";document.documentElement.dataset.theme=prof.theme;
-  const me=tab==="me",home=tab==="home";
-  document.querySelector("header").hidden=me;$("me").hidden=!me;$("list").hidden=me;$("tools").hidden=me;$("pages").replaceChildren();
-  $("mode").hidden=!home;$("ai").hidden=tab!=="today"||!AI;
-  $("dock").replaceChildren(...[["home","홈"],["today","오늘의 뉴스"],["saved","즐겨찾기"],["me","내 정보"]].map(([k,n])=>btn(n,()=>go(k),tab===k)));
-  if(me)return profile();
-  $("mode").replaceChildren(...[["news","뉴스"],["misc","과학 잡학"]].map(([k,n])=>btn(n,()=>{mode=k;group=src="전체";page=1;draw()},mode===k)));
-  const inMode=a=>!home||(a.cat==="잡학")===(mode==="misc");
-  const groups=home&&mode==="news"?["전체",...TOPICS.slice(0,5)]:[];
-  $("chips").replaceChildren(...groups.map(g=>btn(g,()=>{group=g;src="전체";page=1;draw()},g===group)));
-  const pool=all.filter(a=>inMode(a)&&(!home||group==="전체"||a.cat===group));
-  const names=home&&(mode==="misc"||group!=="전체")?["전체",...new Set(pool.map(a=>a.source))]:[];
-  $("subs").replaceChildren(...names.map(s=>btn(s,()=>{src=s;page=1;draw()},s===src)));
-  const q=$("q").value.toLowerCase();
-  let items=pool.filter(a=>(!home||src==="전체"||a.source===src)&&(tab!=="today"||!AI||AI.ids.includes(a.id))&&(tab!=="saved"||saved.includes(a.id))&&(a.title+a.summary).toLowerCase().includes(q));
-  if(home&&prof.topics.length)items.sort((a,b)=>b.date.slice(0,10).localeCompare(a.date.slice(0,10))||prof.topics.includes(b.cat)-prof.topics.includes(a.cat));
-  if(tab==="today"&&AI){items.sort((a,b)=>AI.ids.indexOf(a.id)-AI.ids.indexOf(b.id));
-    $("ai").replaceChildren(el("h2",AI.basis==="views"?"많이 본 뉴스 AI 분석":"AI가 읽은 최신 흐름"),el("p",AI.text),el("small",day(AI.at)+" 기준"))}
-  paged(items);
-  if(!items.length)$("list").append(el("p",tab==="saved"?"기사의 ‘☆ 즐겨찾기’를 누르면 여기에 모여요.":"표시할 기사가 없어요."));
-}
-const MENU=[["name","프로필 및 닉네임","나의 프로필 정보 관리"],["topics","관심 분야 설정","관심 있는 분야를 먼저 보기"],["note","나만의 우주 노트","기억하고 싶은 과학 지식 기록"],["recent","최근 읽은 기사","이전에 읽었던 기사 다시 보기"],["alert","알림 설정","방문했을 때 새 기사 수 알림"],["look","읽기 환경 설정","글자 크기 및 화면 테마 변경"],["about","ORBIT 소개","서비스 안내"]];
-function profile(){
-  const box=$("me"),row=el("div",undefined,"row");
-  if(!view){
-    const head=el("div");head.append(el("span","👤","face"),el("h2",prof.name||"우주관측자"),el("small","ORBIT Explorer, SPACE EXPLORER"));
-    const st=el("div",undefined,"stats");
-    for(const[n,t]of[[read.length,"읽은 기사"],[prof.topics.length,"탐구 주제"],[visits,"방문 기록"]]){const d=el("div");d.append(el("b",String(n)),el("small",t));st.append(d)}
-    box.replaceChildren(head,el("h2","나의 활동"),st,el("h2","개인 설정"),...MENU.map(([k,t,d])=>{const b=btn(t+"  ›",()=>open_(k));b.className="item";b.append(el("small",d));return b}));
-    return;
-  }
-  box.replaceChildren(btn("‹ 뒤로",()=>open_("")),el("h2",MENU.find(m=>m[0]===view)[1]));
-  if(view==="name"){const i=el("input");i.value=prof.name;i.placeholder="닉네임";i.maxLength=20;i.oninput=()=>keep("name",i.value);box.append(i)}
-  if(view==="topics")row.append(...TOPICS.map(t=>{const on=prof.topics.includes(t);return btn(t,()=>{keep("topics",on?prof.topics.filter(x=>x!==t):[...prof.topics,t]);draw()},on)}));
-  if(view==="note"){const i=el("textarea");i.value=prof.note;i.placeholder="오늘 알게 된 것을 적어 보세요";i.oninput=()=>keep("note",i.value);box.append(i)}
-  if(view==="recent"){const c=read.map(id=>all.find(a=>a.id===id)).filter(Boolean).map(card);box.append(...(c.length?c:[el("p","아직 읽은 기사가 없어요.")]))}
-  if(view==="alert")row.append(btn(prof.alert?"알림 켜짐":"알림 꺼짐",()=>{keep("alert",!prof.alert);draw()},prof.alert));
-  if(view==="look"){row.append(...[[15,"작게"],[16,"보통"],[19,"크게"]].map(([v,n])=>btn("글자 "+n,()=>{keep("size",v);draw()},prof.size===v)),
-    ...[["dark","어두운 화면"],["light","밝은 화면"]].map(([v,n])=>btn(n,()=>{keep("theme",v);draw()},prof.theme===v)))}
-  if(view==="about")box.append(el("p","ORBIT은 여러 나라의 우주·과학 소식을 모아 보여 줘요. 해외 기사의 제목과 요약은 AI가 작성해 틀릴 수 있으니 원문을 확인하세요."));
-  box.append(row);
-}
-function support(){
-  tab="me";view="";draw();const box=$("me"),num="73570201563277";
-  box.replaceChildren(btn("‹ 홈으로",()=>go("home")),el("h2","ORBIT 후원하기"),el("p","후원은 사이트 운영에 큰 힘이 돼요."),el("p","국민은행 "+num),el("p","예금주 양태수"),
-    btn("계좌번호 복사",async e=>{const b=e.target;try{await navigator.clipboard.writeText(num);b.textContent="복사됐어요"}catch{b.textContent="길게 눌러 복사해 주세요"}}));
-  scrollTo(0,0);
-}
-$("give").onclick=support;
-$("q").oninput=()=>{page=1;draw()};
-addEventListener("scroll",()=>$("bar").style.width=scrollY/(document.body.scrollHeight-innerHeight||1)*100+"%");
-const cv=$("sky"),g=cv.getContext("2d"),stars=Array.from({length:140},()=>[Math.random(),Math.random(),Math.random()*1.6+.3]);
-function sky(){cv.width=innerWidth;cv.height=innerHeight;g.fillStyle="#9aa8ff";for(const[x,y,r]of stars){g.beginPath();g.arc(x*cv.width,((y*cv.height-scrollY*r*.15)%cv.height+cv.height)%cv.height,r,0,7);g.fill()}}
-addEventListener("scroll",sky);addEventListener("resize",sky);sky();
-const get=f=>fetch(f,{cache:"no-store"}).then(r=>r.json()).catch(()=>null);
-(window.DEMO?Promise.resolve(window.DEMO):Promise.all([get("news.json"),get("analysis.json")])).then(([n,a])=>{
-  all=(n||[]).map(x=>({cat:"우주",...x}));AI=a&&a.ids?a:null;
-  const last=load("last",""),fresh=all.filter(x=>last&&x.date>last).length;
-  if(prof.alert&&fresh)$("note").textContent="🔔 지난 방문 뒤 새 기사 "+fresh+"건";
-  if(all[0])save("last",all[0].date);draw()});
-draw();
-</script></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b14">
+  <meta name="description" content="ORBIT — 과학과 우주, 기술의 다음 장면을 읽다.">
+  <title>ORBIT — Beyond the Known</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="ORBIT 홈">
+      <span class="brand-mark">O</span><span>ORBIT</span><small>SCIENCE / CULTURE / FUTURE</small>
+    </a>
+    <nav class="desktop-nav" aria-label="주 메뉴">
+      <a href="#home" data-route="home">홈</a>
+      <a href="#today" data-route="today">오늘의 뉴스</a>
+      <a href="#archive" data-route="archive">과학 아카이브</a>
+      <a href="#favorites" data-route="favorites">즐겨찾기</a>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="search-open" aria-label="검색 열기">⌕</button>
+      <button class="profile-chip" id="profile-open"><span class="status-dot"></span><span id="header-user">내 정보</span></button>
+      <button class="menu-btn" id="menu-toggle" aria-label="메뉴">☰</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <section class="page active" id="page-home" data-page="home">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="live-dot"></span> THE NEXT FRONTIER · VOL. 01</div>
+          <h1>우리가 아는 세계<br><em>그 너머를 읽다.</em></h1>
+          <p>우주와 생명, 기술과 문명. 흩어진 과학의 신호를 모아<br class="desktop-only"> 지금 가장 중요한 발견과 변화의 맥락을 전합니다.</p>
+          <div class="hero-cta"><a class="button button-primary" href="#today">오늘의 브리핑 <span>↗</span></a><a class="text-link" href="#archive">탐사 아카이브 둘러보기 <span>→</span></a></div>
+        </div>
+        <div class="hero-visual" aria-label="우주 행성 그래픽">
+          <div class="orbit-ring ring-one"></div><div class="orbit-ring ring-two"></div>
+          <div class="planet"><div class="planet-shadow"></div><div class="planet-glow"></div></div>
+          <div class="visual-label label-top"><span>ORBITAL INDEX</span><b>09 : 42 : 18</b></div>
+          <div class="visual-label label-bottom"><span>OBSERVATION / 001</span><b>BEYOND THE KNOWN</b></div>
+          <span class="star s1"></span><span class="star s2"></span><span class="star s3"></span>
+        </div>
+        <div class="hero-index"><span>01</span><span class="index-line"></span><span>EXPLORE THE UNKNOWN</span></div>
+      </div>
+
+      <section class="section-block">
+        <div class="section-heading"><div><div class="eyebrow">EDITOR'S RADAR / 01</div><h2>지금 주목해야 할 신호</h2></div><a class="text-link" href="#today">전체 브리핑 <span>↗</span></a></div>
+        <div id="featured-grid" class="feature-grid"><div class="loading-state">데이터 신호를 수신하고 있습니다…</div></div>
+      </section>
+
+      <section class="ticker-band"><span class="ticker-label">FIELD NOTES</span><div class="ticker-track">COSMOS <i>✳</i> LIFE SCIENCE <i>✳</i> FRONTIER TECHNOLOGY <i>✳</i> EARTH SYSTEM <i>✳</i> QUANTUM REALITY <i>✳</i> COSMOS <i>✳</i></div></section>
+
+      <section class="section-block">
+        <div class="section-heading"><div><div class="eyebrow">LATEST TRANSMISSIONS / 02</div><h2>새롭게 도착한 기사</h2><p class="section-desc">각국의 과학·기술 뉴스와 연구 소식을 한곳에서 확인하세요.</p></div><a class="text-link" href="#today">모든 기사 <span>↗</span></a></div>
+        <div id="latest-list" class="article-list"><div class="loading-state">최신 기사를 불러오는 중입니다…</div></div>
+      </section>
+
+      <section class="manifesto">
+        <div class="eyebrow">A DIFFERENT WAY TO SEE THE WORLD</div>
+        <h2>뉴스를 넘어,<br><em>발견의 맥락까지.</em></h2>
+        <p>ORBIT는 단편적인 헤드라인을 나열하는 데서 멈추지 않습니다.<br>서로 다른 분야의 발견을 연결하고, 변화의 흐름을 읽습니다.</p>
+        <a class="button button-outline" href="#archive">과학 아카이브 탐사하기 <span>↗</span></a>
+      </section>
+    </section>
+
+    <section class="page" id="page-today" data-page="today">
+      <div class="page-intro"><div class="eyebrow">DAILY INTELLIGENCE / 02</div><h1>오늘의 <em>뉴스</em></h1><p>세계 곳곳에서 도착한 과학의 신호. 중요한 이슈를 모아 맥락과 함께 전합니다.</p><div class="intro-meta"><span id="today-date"></span><span class="meta-divider"></span><span id="article-count">기사 수신 대기</span></div></div>
+      <div class="filter-row" id="country-filters"><button class="filter active" data-country="all">전체</button><button class="filter" data-country="KR">한국</button><button class="filter" data-country="US">미국</button><button class="filter" data-country="JP">일본</button><button class="filter" data-country="CN">중국</button><button class="filter" data-country="GLOBAL">글로벌</button></div>
+      <div class="filter-row compact" id="category-filters"><button class="filter active" data-category="all">모든 분야</button><button class="filter" data-category="우주">우주</button><button class="filter" data-category="물리학">물리학</button><button class="filter" data-category="생명과학">생명과학</button><button class="filter" data-category="지구과학">지구과학</button><button class="filter" data-category="기술">기술</button><button class="filter" data-category="화학">화학</button></div>
+      <div id="today-list" class="article-list spacious"></div>
+    </section>
+
+    <section class="page" id="page-archive" data-page="archive">
+      <div class="page-intro"><div class="eyebrow">KNOWLEDGE ATLAS / 03</div><h1>과학 <em>아카이브</em></h1><p>하나의 질문에서 시작해 우주와 생명, 물질과 지구의 작동 원리를 탐사합니다.</p></div>
+      <div class="archive-grid">
+        <button class="archive-card" data-archive="우주"><span class="archive-no">01 / COSMOS</span><span class="archive-symbol">◉</span><b>우주과학</b><small>행성 · 은하 · 천문학 · 우주탐사</small><span class="archive-arrow">↗</span></button>
+        <button class="archive-card" data-archive="물리학"><span class="archive-no">02 / PHYSICS</span><span class="archive-symbol">⌁</span><b>물리학</b><small>양자 · 입자 · 에너지 · 시공간</small><span class="archive-arrow">↗</span></button>
+        <button class="archive-card" data-archive="생명과학"><span class="archive-no">03 / LIFE</span><span class="archive-symbol">⟡</span><b>생명과학</b><small>유전 · 세포 · 의학 · 생태계</small><span class="archive-arrow">↗</span></button>
+        <button class="archive-card" data-archive="지구과학"><span class="archive-no">04 / EARTH</span><span class="archive-symbol">◎</span><b>지구과학</b><small>기후 · 해양 · 지질 · 대기</small><span class="archive-arrow">↗</span></button>
+        <button class="archive-card" data-archive="화학"><span class="archive-no">05 / CHEMISTRY</span><span class="archive-symbol">⚗</span><b>화학</b><small>분자 · 신소재 · 반응 · 촉매</small><span class="archive-arrow">↗</span></button>
+        <button class="archive-card" data-archive="기술"><span class="archive-no">06 / TECHNOLOGY</span><span class="archive-symbol">⌘</span><b>첨단 기술</b><small>AI · 로봇 · 반도체 · 미래산업</small><span class="archive-arrow">↗</span></button>
+      </div>
+      <div class="section-heading archive-results-heading"><div><div class="eyebrow">SELECTED FIELD</div><h2 id="archive-title">전체 탐사 기록</h2></div></div>
+      <div id="archive-list" class="article-list"></div>
+    </section>
+
+    <section class="page" id="page-favorites" data-page="favorites">
+      <div class="page-intro"><div class="eyebrow">YOUR COLLECTION / 04</div><h1>나의 <em>즐겨찾기</em></h1><p>다시 읽고 싶은 발견과 기사를 모아두세요.</p></div>
+      <div id="favorites-list" class="article-list"></div>
+    </section>
+
+    <section class="page" id="page-profile" data-page="profile">
+      <div class="page-intro"><div class="eyebrow">PERSONAL ORBIT / 05</div><h1>내 <em>정보</em></h1><p>계정과 관심 분야, ORBIT에서의 읽기 환경을 관리합니다.</p></div>
+      <div class="profile-layout">
+        <aside class="profile-side"><div class="avatar-large" id="profile-avatar">O</div><h3 id="profile-name">방문자</h3><p id="profile-email">로그인이 필요합니다.</p><span class="member-tag">ORBIT EXPLORER</span></aside>
+        <div class="profile-main">
+          <div class="panel" id="auth-panel"><div class="panel-head"><div><div class="eyebrow">ACCOUNT ACCESS</div><h2>계정 접속</h2></div><span class="panel-index">01</span></div><div class="auth-tabs"><button class="auth-tab active" data-auth="login">로그인</button><button class="auth-tab" data-auth="signup">회원가입</button></div><form id="auth-form"><label>이메일<input type="email" id="auth-email" autocomplete="email" placeholder="name@example.com" required></label><label>비밀번호<input type="password" id="auth-password" autocomplete="current-password" minlength="6" placeholder="6자 이상 입력" required></label><button class="button button-primary full" type="submit" id="auth-submit">로그인하기 <span>→</span></button><p class="form-message" id="auth-message">계정을 만들면 즐겨찾기와 관심 분야를 여러 기기에서 동기화할 수 있습니다.</p></form></div>
+          <div class="panel"><div class="panel-head"><div><div class="eyebrow">READING PROFILE</div><h2>관심 분야</h2></div><span class="panel-index">02</span></div><p class="panel-desc">선택한 분야를 바탕으로 추천 콘텐츠와 알림을 구성합니다.</p><div class="interest-options" id="interest-options"><label><input type="checkbox" value="우주"> 우주과학</label><label><input type="checkbox" value="물리학"> 물리학</label><label><input type="checkbox" value="생명과학"> 생명과학</label><label><input type="checkbox" value="지구과학"> 지구과학</label><label><input type="checkbox" value="화학"> 화학</label><label><input type="checkbox" value="기술"> 첨단 기술</label></div><button class="button button-outline small-button" id="save-interests">관심 분야 저장</button></div>
+          <div class="panel"><div class="panel-head"><div><div class="eyebrow">NOTIFICATION CONTROL</div><h2>알림 설정</h2></div><span class="panel-index">03</span></div><div class="setting-row"><div><b>브라우저 알림</b><small>새로운 과학 뉴스 알림을 받습니다.</small></div><button class="toggle" id="notification-toggle" aria-pressed="false"><span></span></button></div><div class="setting-row"><div><b>주요 이슈 브리핑</b><small>중요도가 높은 뉴스 알림을 우선합니다.</small></div><button class="toggle on" id="digest-toggle" aria-pressed="true"><span></span></button></div><p class="form-message" id="notification-message">브라우저 알림은 이 기기에서 권한을 허용해야 사용할 수 있습니다.</p></div>
+          <div class="panel"><div class="panel-head"><div><div class="eyebrow">SUPPORT THE PROJECT</div><h2>ORBIT 후원</h2></div><span class="panel-index">04</span></div><p class="panel-desc">과학 콘텐츠를 더 넓고 깊게 전하는 여정에 함께해 주세요.</p><div class="donation-account"><span>국민은행 · 양태수</span><b id="donation-number">73570201563277</b><button id="copy-donation" class="copy-btn">계좌번호 복사</button></div></div>
+          <button class="button button-outline full hidden" id="logout-button">로그아웃</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-article" data-page="article">
+      <button class="back-link" id="article-back">← 이전 화면으로</button>
+      <div id="article-detail"></div>
+    </section>
+  </main>
+
+  <div class="search-overlay hidden" id="search-overlay"><div class="search-box"><div class="search-top"><span class="eyebrow">SEARCH THE ORBIT</span><button id="search-close" class="icon-btn">✕</button></div><input id="search-input" type="search" placeholder="궁금한 과학 뉴스나 키워드를 검색하세요"><div class="search-hint">검색어를 입력하면 수집된 기사에서 찾아드립니다.</div><div id="search-results"></div></div></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <footer class="site-footer"><div class="footer-brand"><span class="brand-mark">O</span><b>ORBIT</b><small>BEYOND THE KNOWN</small></div><div class="footer-copy">과학과 우주, 기술의 오늘을 기록합니다.<br>기사의 저작권은 원문 발행처에 있으며 ORBIT는 제목·요약과 원문 링크를 제공합니다.</div><div class="footer-meta">© <span id="year"></span> ORBIT. ALL SIGNALS RECEIVED.</div></footer>
+
+  <nav class="mobile-nav" aria-label="하단 메뉴">
+    <a href="#home" data-route="home"><span>⌂</span><small>홈</small></a>
+    <a href="#today" data-route="today"><span>◉</span><small>오늘의 뉴스</small></a>
+    <a href="#favorites" data-route="favorites"><span>☆</span><small>즐겨찾기</small></a>
+    <a href="#profile" data-route="profile"><span>◎</span><small>내 정보</small></a>
+  </nav>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
