@@ -60,7 +60,7 @@ jobs:
           fi
 
           mkdir -p _site
-          cp index.html news.json analysis.json _site/
+          cp index.html styles.css app.js news.json analysis.json _site/
 
           sed -i "s/__GC__/${{ vars.GOATCOUNTER_CODE }}/" _site/index.html
 
