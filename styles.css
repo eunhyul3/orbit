@@ -37,3 +37,27 @@
 .ring-one{animation:orbitDrift 28s linear infinite}
 .ring-two{animation:orbitDrift 42s linear infinite reverse}
 @keyframes orbitDrift{to{transform:rotate(336deg)}}
+
+
+/* ORBIT v2 — Milky Way hero, homepage interests, and profile shortcuts */
+.galaxy-visual{isolation:isolate}
+.galaxy-disc{position:relative;width:min(30vw,330px);height:min(30vw,330px);border-radius:50%;background:radial-gradient(circle,#fff9df 0 1.5%,#b7d5ff 2.5%,#627bb7 5%,#253b70 12%,#111b3a 33%,#080d1d 62%,transparent 70%);filter:drop-shadow(0 0 34px #7aa9ff44);animation:galaxySpin 95s linear infinite}
+.galaxy-disc:before{content:"";position:absolute;inset:8%;border-radius:50%;background:repeating-radial-gradient(ellipse at 48% 50%,transparent 0 13px,#b5caff12 15px 17px,transparent 19px 28px);transform:rotate(-17deg) scaleY(.55);filter:blur(1px)}
+.galaxy-disc:after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse at center,transparent 0 16%,#070b18 57%,transparent 70%);opacity:.55}
+.galaxy-arm{position:absolute;left:50%;top:50%;width:88%;height:30%;border-radius:50%;transform-origin:center;filter:blur(5px);background:radial-gradient(ellipse at 50% 50%,#d6e8ff55 0 4%,#91baff38 13%,#607bca25 34%,transparent 70%)}
+.arm-a{transform:translate(-50%,-50%) rotate(22deg) translateY(-30px)}
+.arm-b{transform:translate(-50%,-50%) rotate(142deg) translateY(-30px)}
+.arm-c{transform:translate(-50%,-50%) rotate(262deg) translateY(-30px)}
+.galaxy-core{position:absolute;z-index:2;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff 0 9%,#fff4c2 24%,#a6c9ff66 55%,transparent 75%);box-shadow:0 0 25px 12px #c8dfff55,0 0 65px 25px #91aaff25}
+@keyframes galaxySpin{to{transform:rotate(360deg)}}
+.home-interest-section{padding-top:35px}
+.home-interest-panel{border:1px solid var(--line);background:linear-gradient(145deg,#131e2d,#0c121e);padding:20px 24px;margin-bottom:18px}
+.home-interest-panel .interest-options{margin:0 0 18px}
+.home-interest-feed{margin-top:12px}
+.japan-news-link{display:block;margin:20px 0 0 auto;padding:0;border:0;background:transparent;color:var(--cyan)}
+.archive-country-filters{padding-top:12px}
+.nickname-box{width:100%;margin:20px 0 5px;padding-top:18px;border-top:1px solid var(--line);text-align:left}
+.nickname-box label{display:flex;flex-direction:column;gap:8px;color:#aab9ca;font-size:11px}
+.nickname-box input{width:100%;background:#080e19;border:1px solid #33455c;color:var(--text);padding:11px 12px;border-radius:2px;outline:none}
+.nickname-box .button{width:100%;margin-top:10px}
+@media(max-width:650px){.galaxy-disc{width:300px;height:300px;max-width:88vw;max-height:88vw}.home-interest-panel{padding:16px}.archive-country-filters{padding-top:10px}}
