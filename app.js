@@ -161,6 +161,7 @@ async function loadArticles(){
 }
 document.addEventListener("click",e=>{
   const routeLink=e.target.closest("[data-route]");if(routeLink){e.preventDefault();location.hash=routeLink.dataset.route;route(routeLink.dataset.route);return;}
+  const info=e.target.closest("[data-info]");if(info){e.preventDefault();const messages={notice:"ORBIT 공지사항: 현재 등록된 새 공지가 없습니다.",guide:"앱 사용법: 오늘의 뉴스에서 국가·분야를 고르고, 달력 날짜를 누르면 해당 날짜의 기사를 볼 수 있습니다. 별표를 누르면 즐겨찾기에 저장됩니다.",terms:"이용 안내: ORBIT는 공개된 기사 제목·요약과 원문 링크를 제공합니다. 기사 저작권은 각 발행처에 있습니다.",contact:"문의 기능은 운영자 연락처 설정 후 사용할 수 있습니다."};toast(messages[info.dataset.info]||"안내 정보를 준비 중입니다.");return;}
   const save=e.target.closest("[data-save]");if(save){e.stopPropagation();toggleFavorite(save.dataset.save);return;}
   const open=e.target.closest("[data-open]");if(open){openArticle(open.dataset.open);return;}
   const archive=e.target.closest("[data-archive]");if(archive){state.archive=archive.dataset.archive;route("archive");return;}
