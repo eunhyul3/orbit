@@ -40,12 +40,12 @@ function renderCalendar(){
 function articleRow(a){
   return `<article class="article-row" data-open="${escapeHTML(a.id)}">
     <div class="article-date">${escapeHTML(dateLabel(a.published_at))}</div>
-    <div class="article-content"><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.summary || a.description || "원문 링크에서 자세한 내용을 확인할 수 있습니다.")}</p><div class="article-meta"><span class="tag">${escapeHTML(categoryOf(a))}</span><span>${escapeHTML(a.country_name || a.country || "GLOBAL")}</span><span>${escapeHTML(a.source || "ORBIT SIGNAL")}</span></div></div>
+    <div class="article-content"><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.summary || a.description || "원문 링크에서 자세한 내용을 확인할 수 있습니다.")}</p><div class="article-meta"><span class="tag">${escapeHTML(categoryOf(a))}</span><span>${escapeHTML(a.country_name || a.country || "GLOBAL")}</span><span>${escapeHTML(a.publisher ? a.source+" · "+a.publisher : a.source || "ORBIT SIGNAL")}</span></div></div>
     <div class="article-side"><button class="save-btn ${isSaved(a.id)?"saved":""}" data-save="${escapeHTML(a.id)}" aria-label="즐겨찾기">${isSaved(a.id)?"★":"☆"}</button><span>READ SIGNAL ↗</span></div>
   </article>`;
 }
 function featureCard(a, i){
-  return `<article class="feature-card" data-open="${escapeHTML(a.id)}"><span class="card-kicker">SIGNAL 0${i+1} / ${escapeHTML((a.country||"GLOBAL").toUpperCase())}</span><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.summary || a.description || "새롭게 도착한 과학 뉴스입니다. 원문에서 더 자세한 내용을 확인하세요.")}</p><div class="card-foot"><span>${escapeHTML(categoryOf(a))} · ${escapeHTML(a.source||"ORBIT")}</span><span>EXPLORE ↗</span></div></article>`;
+  return `<article class="feature-card" data-open="${escapeHTML(a.id)}"><span class="card-kicker">SIGNAL 0${i+1} / ${escapeHTML((a.country||"GLOBAL").toUpperCase())}</span><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.summary || a.description || "새롭게 도착한 과학 뉴스입니다. 원문에서 더 자세한 내용을 확인하세요.")}</p><div class="card-foot"><span>${escapeHTML(categoryOf(a))} · ${escapeHTML(a.publisher ? a.source+" · "+a.publisher : a.source||"ORBIT")}</span><span>EXPLORE ↗</span></div></article>`;
 }
 function renderHome(){
   const ranked=[...state.articles].sort((a,b)=>(b.score||0)-(a.score||0));
@@ -96,7 +96,7 @@ function route(name){
 }
 function openArticle(id){
   const a=state.articles.find(x=>x.id===id); if(!a)return;
-  $("#article-detail").innerHTML=`<div class="article-detail"><div class="detail-kicker">${escapeHTML(categoryOf(a).toUpperCase())} / ${escapeHTML(a.country_name||a.country||"GLOBAL")} / ${escapeHTML(a.source||"ORBIT")}</div><h1 class="detail-title">${escapeHTML(a.title)}</h1><div class="article-meta"><span>${escapeHTML(dateLabel(a.published_at))}</span><span>·</span><span>${escapeHTML(a.source||"ORBIT SIGNAL")}</span></div><p class="detail-summary">${escapeHTML(a.summary||a.description||"기사 요약이 아직 준비되지 않았습니다. 원문을 확인해 주세요.")}</p><div class="detail-body">${escapeHTML(a.analysis||"ORBIT는 기사 제목과 공개된 설명을 바탕으로 핵심 내용을 정리합니다. 더 자세한 내용과 정확한 맥락은 원문을 통해 확인할 수 있습니다.")}</div><div class="detail-actions"><button class="button button-outline" data-save="${escapeHTML(a.id)}">${isSaved(a.id)?"★ 즐겨찾기 해제":"☆ 즐겨찾기 추가"}</button><a class="button button-primary" href="${escapeHTML(a.url||"#")}" target="_blank" rel="noopener noreferrer">원문 기사 보기 ↗</a></div><p class="form-message">이 페이지는 기사 요약과 분석을 제공하며, 보도 내용의 전문은 원문 발행처에서 확인할 수 있습니다.</p></div>`;
+  $("#article-detail").innerHTML=`<div class="article-detail"><div class="detail-kicker">${escapeHTML(categoryOf(a).toUpperCase())} / ${escapeHTML(a.country_name||a.country||"GLOBAL")} / ${escapeHTML(a.source||"ORBIT")}</div><h1 class="detail-title">${escapeHTML(a.title)}</h1><div class="article-meta"><span>${escapeHTML(dateLabel(a.published_at))}</span><span>·</span><span>${escapeHTML(a.publisher ? a.source+" · "+a.publisher : a.source||"ORBIT SIGNAL")}</span></div><p class="detail-summary">${escapeHTML(a.summary||a.description||"기사 요약이 아직 준비되지 않았습니다. 원문을 확인해 주세요.")}</p><div class="detail-body">${escapeHTML(a.analysis||"ORBIT는 기사 제목과 공개된 설명을 바탕으로 핵심 내용을 정리합니다. 더 자세한 내용과 정확한 맥락은 원문을 통해 확인할 수 있습니다.")}</div><div class="detail-actions"><button class="button button-outline" data-save="${escapeHTML(a.id)}">${isSaved(a.id)?"★ 즐겨찾기 해제":"☆ 즐겨찾기 추가"}</button><a class="button button-primary" href="${escapeHTML(a.url||"#")}" target="_blank" rel="noopener noreferrer">원문 기사 보기 ↗</a></div><p class="form-message">이 페이지는 기사 요약과 분석을 제공하며, 보도 내용의 전문은 원문 발행처에서 확인할 수 있습니다.</p></div>`;
   route("article");
   trackView(a.id);
 }
