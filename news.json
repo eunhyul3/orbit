@@ -1,0 +1,47 @@
+[
+ {
+  "id": "31c0f01e57393b07243e2eb292f08d82ff8d6411",
+  "source": "NASA",
+  "lang": "en",
+  "date": "2026-12-10T00:00:00+00:00",
+  "title": "NASA, 혁신 개념 연구 NIAC 3단계 제안 기회 발표",
+  "summary": "유망한 2단계 연구를 다음 단계로 발전시킬 제안을 받는다는 안내예요.",
+  "link": "https://science.nasa.gov/astrophysics/programs/physics-of-the-cosmos/community/nasa-announces-niac-phase-iii"
+ },
+ {
+  "id": "e3696a3227d57237c924ca9c179e782e21bb6ff3",
+  "source": "ESA",
+  "lang": "en",
+  "date": "2026-12-09T00:00:00+00:00",
+  "title": "베피콜롬보, 수성에서 두 궤도선 분리",
+  "summary": "유럽과 일본의 수성 탐사선이 두 대의 궤도선으로 나뉘었어요. 두 우주선이 함께 수성을 탐사하게 돼요.",
+  "link": "https://www.esa.int/news-media/news"
+ },
+ {
+  "id": "3baef6bea8670f6c80a8ec458064fe2a5d827f67",
+  "source": "ESA",
+  "lang": "en",
+  "date": "2026-12-09T00:00:00+00:00",
+  "title": "소행성 탐사선 헤라, 스스로 경로 변경",
+  "summary": "지상의 감독 없이 추진기를 작동해 방향을 바꿨어요. 유럽 심우주 임무로는 처음이에요.",
+  "link": "https://www.esa.int/news-media/news"
+ },
+ {
+  "id": "d507accad923bd81ee98d14e15b06ca00624ec4a",
+  "source": "ESA",
+  "lang": "en",
+  "date": "2026-12-02T00:00:00+00:00",
+  "title": "가이아, 대규모 새 관측 자료 공개",
+  "summary": "우리은하를 관측해 온 가이아의 임무 자료 절반이 공개됐어요.",
+  "link": "https://www.esa.int/news-media/news"
+ },
+ {
+  "id": "af8c837daaa7c119c8b64265fa3eb9e9b2563847",
+  "source": "The Boston Report",
+  "lang": "en",
+  "date": "2026-11-20T00:00:00+00:00",
+  "title": "리만 가설 증명 주장, Lean 코드 검증 진행",
+  "summary": "Anthropic 수학자가 Claude와 함께 만든 증명을 공개했어요. 클레이 연구소의 공식 인정은 아직이에요.",
+  "link": "https://thebostonreport.com/2026/11/20/claimed-riemann-hypothesis-proof-mit-lean/"
+ }
+]
