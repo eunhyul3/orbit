@@ -199,7 +199,10 @@ def main():
         if published < cutoff or published > now.replace(hour=23, minute=59, second=59):
             continue
         item["published_at"] = published.isoformat()
-        fallback = item.get("category", "기초과학")\n        if fallback == "과학":\n            fallback = "기초과학"\n        item["category"] = guess_category(item.get("title", "") + " " + item.get("description", ""), fallback)
+        fallback = item.get("category", "기초과학")
+        if fallback == "과학":
+            fallback = "기초과학"
+        item["category"] = guess_category(item.get("title", "") + " " + item.get("description", ""), fallback)
         item["score"] = item.get("score", 0) or score_article(item.get("title", ""), item.get("description", ""))
         key = item.get("id") or article_id(item["title"], item["url"])
         if key not in unique or item.get("summary"):
