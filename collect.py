@@ -8,7 +8,7 @@ MAX_PER_FEED = 30
 MAX_ARCHIVE = 300
 
 ALLOWED_SOURCES = {
-    "KR": ("연합뉴스","뉴시스","뉴스1","한겨레","한국경제","매일경제","YTN","KBS","MBC","SBS","동아사이언스","전자신문","조선비즈","사이언스타임즈","서울경제","머니투데이","이데일리","디지털데일리","ZDNet Korea","IT조선","테크M","지디넷코리아","경향신문","중앙일보","조선일보","동아일보","한국일보","국민일보","서울신문","아시아경제","파이낸셜뉴스","헤럴드경제","블로터"),
+    "KR": ("연합뉴스","뉴시스","뉴스1","한겨레","과학기술정보통신부","한국과학기술정보연구원","한국경제","매일경제","YTN","KBS","MBC","SBS","동아사이언스","전자신문","조선비즈","사이언스타임즈","서울경제","머니투데이","이데일리","디지털데일리","ZDNet Korea","IT조선","테크M","지디넷코리아","경향신문","중앙일보","조선일보","동아일보","한국일보","국민일보","서울신문","아시아경제","파이낸셜뉴스","헤럴드경제","블로터"),
     "US": ("NASA","Reuters","Associated Press","AP News","The New York Times","The Washington Post","Nature","Science","Scientific American","ScienceDaily","Space.com","Live Science","MIT News","Phys.org","New Scientist","The Guardian","BBC","CNN","NPR","National Geographic","NOAA","NSF","University","Stanford","Harvard","Caltech","Johns Hopkins","Princeton","Berkeley","The Conversation","IEEE Spectrum","Ars Technica","Wired","University","Institute","Science News","Physics World","ScienceAlert","EurekAlert!","SciTechDaily","Science X","Eos","The Scientist","Business Insider","TechCrunch"),
     "JP": ("NHK","朝日新聞","読売新聞","毎日新聞","日本経済新聞","共同通信","時事通信","Yahoo!ニュース","sorae","ITmedia","Impress Watch","CNET Japan","ナショナルジオグラフィック日本版","ナショナル ジオグラフィック","科学技術振興機構","JAXA"),
 }
@@ -38,6 +38,12 @@ QUERIES = [
     ("JP","일본","先端技術 OR 人工知能 OR 半導体 OR ロボット OR 量子コンピューター","ja","JP","JP:ja","기술"),
 ]
 DIRECT_FEEDS = [
+    ("KR", "한국", "https://www.yna.co.kr/rss/news.xml", "연합뉴스", "기초과학"),
+    ("KR", "한국", "https://www.khan.co.kr/rss/rssdata/science_news.xml", "경향신문", "기초과학"),
+    ("KR", "한국", "https://www.hankyung.com/feed/it", "한국경제", "기술"),
+    ("KR", "한국", "https://rss.etnews.com/Section901.xml", "전자신문", "기술"),
+    ("KR", "한국", "https://www.msit.go.kr/user/rss/rss.do?bbsSeqNo=65", "과학기술정보통신부", "기초과학"),
+    ("KR", "한국", "https://www.kisti.re.kr/rss/news.xml", "한국과학기술정보연구원", "기초과학"),
     ("JP", "일본", "https://news.yahoo.co.jp/rss/categories/science.xml", "Yahoo!ニュース", "기초과학"),
     ("US", "미국", "https://www.nasa.gov/news-release/feed/", "NASA", "우주"),
     ("US", "미국", "https://www.sciencedaily.com/rss/matter_energy/chemistry.xml", "ScienceDaily", "화학"),
@@ -153,6 +159,10 @@ def fetch_direct_feed(country, country_name, url, source_label, fallback_categor
                 continue
         if not title or not link:
             continue
+        if source_label == "연합뉴스":
+            science_terms = ["과학","우주","물리","화학","생명","바이오","연구","실험","기술","반도체","인공지능","기후","해양","지질","유전자","세포","원자","분자","로봇"]
+            if not any(term in (title + " " + desc) for term in science_terms):
+                continue
         category = guess_category(title + " " + desc, fallback_category)
         items.append({
             "id": article_id(title, link), "title": title, "description": desc[:900],
