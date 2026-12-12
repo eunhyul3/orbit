@@ -1,6 +1,16 @@
 
 name: update-news
 on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "app.js"
+      - "collect.py"
+      - "analyze.py"
+      - "promote.py"
+      - ".github/workflows/update.yml"
   schedule:
     - cron: "7,37 * * * *"
   workflow_dispatch:
