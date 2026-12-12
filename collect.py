@@ -99,8 +99,11 @@ def fetch_feed(country, country_name, query, hl, gl, ceid, category):
     req = urllib.request.Request(url, headers={"User-Agent": "ORBITScienceNews/2.0"})
     with urllib.request.urlopen(req, timeout=25) as response:
         root = ET.fromstring(response.read())
+    raw_items = root.findall(".//item")
+    sample_sources = [clean((node.text if node is not None else "")) for node in (item.find("source") for item in raw_items[:6])]
+    print(f"[DEBUG] {country}/{category}: RSS entries={len(raw_items)}, sources={sample_sources}")
     items = []
-    for item in root.findall(".//item")[:MAX_PER_FEED]:
+    for item in raw_items[:MAX_PER_FEED]:
         title = clean(get_text(item, ["title"]))
         link = get_text(item, ["link"]).strip()
         desc = clean(get_text(item, ["description"]))
