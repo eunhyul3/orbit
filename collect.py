@@ -31,12 +31,7 @@ QUERIES = [
     ("US","미국","earth science OR climate OR ocean OR geology OR atmosphere OR earthquake","en","US","US:en","지구과학"),
     ("US","미국","chemistry OR molecules OR chemical reactions OR catalysts OR materials science","en","US","US:en","화학"),
     ("US","미국","technology OR artificial intelligence OR semiconductors OR robotics OR engineering","en","US","US:en","기술"),
-    ("JP","일본","宇宙 OR 天文学 OR 惑星 OR 銀河 OR 宇宙探査","ja","JP","JP:ja","우주"),
-    ("JP","일본","物理学 OR 量子 OR 粒子 OR 核融合 OR 物理研究","ja","JP","JP:ja","물리학"),
-    ("JP","일본","生命科学 OR 遺伝子 OR 細胞 OR バイオテクノロジー","ja","JP","JP:ja","생명과학"),
-    ("JP","일본","地球科学 OR 気候 OR 海洋 OR 地質 OR 大気 OR 地震","ja","JP","JP:ja","지구과학"),
-    ("JP","일본","化学 OR 分子 OR 化学反応 OR 触媒 OR 新素材","ja","JP","JP:ja","화학"),
-    ("JP","일본","先端技術 OR 人工知能 OR 半導体 OR ロボット OR 量子コンピューター","ja","JP","JP:ja","기술"),
+
 ]
 DIRECT_FEEDS = [
     ("KR", "한국", "https://www.yna.co.kr/rss/news.xml", "연합뉴스", "기초과학"),
