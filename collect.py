@@ -264,27 +264,13 @@ def main():
         if key not in unique or item.get("summary"):
             unique[key] = item
 
-    # Keep a spread across all four rolling months. If fewer than 300 exist, keep every article.
-    monthly = [[] for _ in windows]
-    for item in unique.values():
-        published = parse_date(item["published_at"])
-        for index, (start_date, end_date) in enumerate(windows):
-            if start_date <= published < end_date:
-                monthly[index].append(item)
-                break
-    rows = []
-    monthly_quota = MAX_ARCHIVE // 4
-    for group in monthly:
-        rows.extend(sorted(group, key=lambda x: x["published_at"], reverse=True)[:monthly_quota])
-    selected_ids = {item["id"] for item in rows}
-    if len(rows) < MAX_ARCHIVE:
-        remaining = [item for item in unique.values() if item["id"] not in selected_ids]
-        rows.extend(sorted(remaining, key=lambda x: x["published_at"], reverse=True)[:MAX_ARCHIVE-len(rows)])
-    rows = sorted(rows, key=lambda x: x["published_at"], reverse=True)
+    # Keep every article from the rolling four-month window when there are fewer than 300.
+    # Once the archive exceeds 300, retain the newest 300 and discard the oldest.
+    rows = sorted(unique.values(), key=lambda x: x["published_at"], reverse=True)[:MAX_ARCHIVE]
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(rows, f, ensure_ascii=False, indent=2)
     counts = [len(group) for group in monthly]
-    print(f"[DONE] rolling archive: {len(rows)} articles (4 months, maximum {MAX_ARCHIVE}; month groups={counts})")
+    print(f"[DONE] rolling archive: {len(rows)} articles (rolling four months; maximum {MAX_ARCHIVE})")
 
 if __name__ == "__main__":
     main()
