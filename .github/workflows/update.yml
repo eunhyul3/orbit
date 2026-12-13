@@ -21,7 +21,9 @@ permissions:
   pages: write
   id-token: write
 
-concurrency: update-news
+concurrency:
+  group: update-news
+  cancel-in-progress: true
 
 jobs:
   run:
