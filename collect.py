@@ -4,7 +4,8 @@ import json, re, hashlib, html, time, calendar, urllib.parse, urllib.request, xm
 from datetime import datetime, timezone, timedelta
 
 OUT = "news.json"
-MAX_SEARCH_PER_FEED = 12
+MAX_SEARCH_PER_FEED = 30
+MAX_FIELD_PER_FEED = 12
 MAX_DIRECT_PER_FEED = 8
 MAX_ARCHIVE = 300
 
@@ -15,7 +16,12 @@ ALLOWED_SOURCES = {
 }
 
 # Field-focused searches ensure that the archive is not dominated by AI/space headlines.
-QUERIES = [
+BROAD_QUERIES = [
+    ("KR","한국","과학 OR 우주 OR 인공지능 OR 바이오 OR 반도체 OR 물리학 OR 화학 OR 기후 OR 생명과학 OR 연구","ko","KR","KR:ko","기초과학"),
+    ("US","미국","science OR space OR physics OR chemistry OR biology OR earth science OR technology OR AI research OR biotechnology","en","US","US:en","기초과학"),
+    ("JP","일본","科学 OR 宇宙 OR 物理学 OR 化学 OR 生命科学 OR 地球科学 OR 技術","ja","JP","JP:ja","기초과학"),
+]
+FIELD_QUERIES = [
     ("KR","한국","우주 OR 천문 OR 행성 OR 은하 OR 우주탐사","ko","KR","KR:ko","우주"),
     ("KR","한국","물리학 OR 양자 OR 입자 OR 핵융합 OR 물리 연구","ko","KR","KR:ko","물리학"),
     ("KR","한국","생명과학 OR 유전자 OR 세포 OR 바이오 OR 생명공학","ko","KR","KR:ko","생명과학"),
@@ -107,7 +113,7 @@ def score_article(title, description):
     terms = ["discovery","breakthrough","first ever","new species","new planet","nasa","quantum","fusion","clinical trial","new material","발견","최초","신종","신물질","양자","핵융합","우주망원경","반도체"]
     return min(10, sum(1 for term in terms if term in text))
 
-def fetch_feed(country, country_name, query, hl, gl, ceid, category, start_date, end_date):
+def fetch_feed(country, country_name, query, hl, gl, ceid, category, start_date, end_date, max_items=MAX_SEARCH_PER_FEED):
     after_date = (start_date - timedelta(days=1)).date().isoformat()
     before_date = (end_date + timedelta(days=1)).date().isoformat()
     query_window = query + " after:" + after_date + " before:" + before_date
@@ -118,7 +124,7 @@ def fetch_feed(country, country_name, query, hl, gl, ceid, category, start_date,
         root = ET.fromstring(response.read())
     raw_items = root.findall(".//item")
     items = []
-    for item in raw_items[:MAX_SEARCH_PER_FEED]:
+    for item in raw_items[:max_items]:
         title = clean(get_text(item, ["title"]))
         link = get_text(item, ["link"]).strip()
         desc = clean(get_text(item, ["description"]))
@@ -138,7 +144,7 @@ def fetch_feed(country, country_name, query, hl, gl, ceid, category, start_date,
 
 def fetch_direct_feed(country, country_name, url, source_label, fallback_category):
     req = urllib.request.Request(url, headers={"User-Agent": "ORBITScienceNews/2.0"})
-    with urllib.request.urlopen(req, timeout=12) as response:
+    with urllib.request.urlopen(req, timeout=10) as response:
         root = ET.fromstring(response.read())
     items = []
     for item in root.findall(".//item")[:MAX_DIRECT_PER_FEED]:
@@ -206,15 +212,25 @@ def main():
 
     collected = []
     windows = four_month_windows(now)
-    for args in QUERIES:
+    # Broad country feeds backfill each month; focused field searches enrich the current month.
+    for args in BROAD_QUERIES:
         for start_date, end_date in windows:
             try:
-                rows = fetch_feed(*args, start_date, end_date)
+                rows = fetch_feed(*args, start_date, end_date, MAX_SEARCH_PER_FEED)
                 collected.extend(rows)
-                print(f"[OK] {args[0]} / {args[6]} / {start_date.date()}–{end_date.date()}: {len(rows)}")
+                print(f"[OK] {args[0]} / broad / {start_date.date()}–{end_date.date()}: {len(rows)}")
             except Exception as exc:
-                print(f"[WARN] {args[0]} / {args[6]} / {start_date.date()} feed failed: {exc}")
-            time.sleep(1.0)
+                print(f"[WARN] {args[0]} / broad / {start_date.date()} feed failed: {exc}")
+            time.sleep(.7)
+
+    for args in FIELD_QUERIES:
+        try:
+            rows = fetch_feed(*args, windows[-1][0], windows[-1][1], MAX_FIELD_PER_FEED)
+            collected.extend(rows)
+            print(f"[OK] {args[0]} / {args[6]} / recent field search: {len(rows)}")
+        except Exception as exc:
+            print(f"[WARN] {args[0]} / {args[6]} field search failed: {exc}")
+        time.sleep(.7)
 
     for args in DIRECT_FEEDS:
         try:
