@@ -117,7 +117,7 @@ def fetch_feed(country, country_name, query, hl, gl, ceid, category, start_date,
     params = urllib.parse.urlencode({"q": query_window, "hl": hl, "gl": gl, "ceid": ceid})
     url = "https://news.google.com/rss/search?" + params
     req = urllib.request.Request(url, headers={"User-Agent": "ORBITScienceNews/2.0"})
-    with urllib.request.urlopen(req, timeout=25) as response:
+    with urllib.request.urlopen(req, timeout=15) as response:
         root = ET.fromstring(response.read())
     raw_items = root.findall(".//item")
     items = []
@@ -217,7 +217,7 @@ def main():
                 print(f"[OK] {args[0]} / {args[6]} / {start_date.date()}–{end_date.date()}: {len(rows)}")
             except Exception as exc:
                 print(f"[WARN] {args[0]} / {args[6]} / {start_date.date()} feed failed: {exc}")
-            time.sleep(1.2)
+            time.sleep(1.0)
 
     for args in DIRECT_FEEDS:
         try:
@@ -226,7 +226,7 @@ def main():
             print(f"[OK] {args[3]}: {len(rows)}")
         except Exception as exc:
             print(f"[WARN] {args[3]} feed failed: {exc}")
-        time.sleep(1.0)
+        time.sleep(.8)
 
     unique = {}
     for item in existing + collected:
