@@ -269,7 +269,6 @@ def main():
     rows = sorted(unique.values(), key=lambda x: x["published_at"], reverse=True)[:MAX_ARCHIVE]
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(rows, f, ensure_ascii=False, indent=2)
-    counts = [len(group) for group in monthly]
     print(f"[DONE] rolling archive: {len(rows)} articles (rolling four months; maximum {MAX_ARCHIVE})")
 
 if __name__ == "__main__":
