@@ -16,9 +16,6 @@ ALLOWED_SOURCES = {
 
 # Field-focused searches ensure that the archive is not dominated by AI/space headlines.
 QUERIES = [
-    ("KR","한국","과학 OR 우주 OR 인공지능 OR 바이오 OR 반도체 OR 물리학 OR 화학 OR 기후 OR 생명과학 OR 연구","ko","KR","KR:ko","기초과학"),
-    ("US","미국","science OR space OR physics OR chemistry OR biology OR earth science OR technology OR AI research OR biotechnology","en","US","US:en","기초과학"),
-    ("JP","일본","科学 OR 宇宙 OR 物理学 OR 化学 OR 生命科学 OR 地球科学 OR 技術","ja","JP","JP:ja","기초과학"),
     ("KR","한국","우주 OR 천문 OR 행성 OR 은하 OR 우주탐사","ko","KR","KR:ko","우주"),
     ("KR","한국","물리학 OR 양자 OR 입자 OR 핵융합 OR 물리 연구","ko","KR","KR:ko","물리학"),
     ("KR","한국","생명과학 OR 유전자 OR 세포 OR 바이오 OR 생명공학","ko","KR","KR:ko","생명과학"),
@@ -141,7 +138,7 @@ def fetch_feed(country, country_name, query, hl, gl, ceid, category, start_date,
 
 def fetch_direct_feed(country, country_name, url, source_label, fallback_category):
     req = urllib.request.Request(url, headers={"User-Agent": "ORBITScienceNews/2.0"})
-    with urllib.request.urlopen(req, timeout=25) as response:
+    with urllib.request.urlopen(req, timeout=12) as response:
         root = ET.fromstring(response.read())
     items = []
     for item in root.findall(".//item")[:MAX_DIRECT_PER_FEED]:
