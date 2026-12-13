@@ -915,6 +915,20 @@
     "score": 0
   },
   {
+    "id": "4d068a1bc11f55ed",
+    "title": "GS리테일, CDP 기후변화 평가 2년 연속 'A-' 등급 - 연합뉴스",
+    "description": "GS리테일, CDP 기후변화 평가 2년 연속 'A-' 등급 연합뉴스",
+    "summary": "GS리테일, CDP 기후변화 평가 2년 연속 'A-' 등급 연합뉴스",
+    "analysis": "",
+    "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE11THRxeldUQTFVbG1feHRsV1BfNlkxVnduVnpRb0Q0bFRGTFN3UU1ya3VrWkxHV1d2b19ibEl2QkFvbGlUX1Z3ME1aOFVteHZGSFlwdFUyR3JNNDDSAWBBVV95cUxOTzBzTjl2R1JpTmR4Ny1sMkliTUdjY05rWWg5MGRlTlRZbG90OUlRNGtlVjJNR0s1WGluVlZLYXRlVDU5VnZRdXpWamY4a1RLVHg4QklCVHgwTkhkYTZ0NjI?oc=5",
+    "source": "연합뉴스",
+    "country": "KR",
+    "country_name": "한국",
+    "category": "지구과학",
+    "published_at": "2026-12-12T23:52:11+00:00",
+    "score": 0
+  },
+  {
     "id": "10b771ff16be7190",
     "title": "\"직진하세요\"…주차장에 등장한 휴머노이드 로봇 - 연합뉴스TV",
     "description": "\"직진하세요\"…주차장에 등장한 휴머노이드 로봇 연합뉴스TV",
@@ -1183,6 +1197,20 @@
     "country_name": "한국",
     "category": "생명과학",
     "published_at": "2026-12-12T22:00:00+00:00",
+    "score": 0
+  },
+  {
+    "id": "7fcc5db791a1ab33",
+    "title": "대구과학고서 ‘조희대 탄핵 비판’ 시국선언문…교육청 “학생회 의결은 아닌 듯” - 한겨레",
+    "description": "대구과학고서 ‘조희대 탄핵 비판’ 시국선언문…교육청 “학생회 의결은 아닌 듯” 한겨레",
+    "summary": "",
+    "analysis": "",
+    "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9PX0lVNTBXblZyWkFfOHFxLWxBYTBna2IxVlZsQWFGTWRDbENIeXgyWC1VdTFjeWRPTm9RZDVhLWZ6Mlk0N2NMYkRXT0NlN2Z5c1BBZG1XOWRFN1FEZk1FcDd5R3hTOU5zYTdGOXdHSVpGZw?oc=5",
+    "source": "한겨레",
+    "country": "KR",
+    "country_name": "한국",
+    "category": "기초과학",
+    "published_at": "2026-12-12T21:57:00+00:00",
     "score": 0
   },
   {
@@ -4396,35 +4424,6 @@
     "country_name": "미국",
     "category": "화학",
     "published_at": "2026-12-11T07:12:17+00:00",
-    "score": 0
-  },
-  {
-    "id": "c3bf9c04db9e1040",
-    "title": "How calcium and strontium doping can improve sodium-ion batteries",
-    "description": "While lithium-based batteries have become dominant in electric vehicles and portable electronics, the uneven availability of lithium and consequent rise in material costs have increased interest in alternative battery technologies. The abundance and wide geographical availability of sodium have made sodium-ion (Na-ion) batteries a potentially cost-effective alternative, particularly for large-scale grid energy storage. Consequently, considerable research has focused on developing Na-ion batteries (NIBs) with improved performance and stability.",
-    "summary": "",
-    "analysis": "",
-    "url": "https://techxplore.com/news/2026-12-calcium-strontium-doping-sodium-ion.html",
-    "source": "Phys.org",
-    "publisher": "",
-    "country": "US",
-    "country_name": "미국",
-    "category": "기술",
-    "published_at": "2026-12-11T07:00:01+00:00",
-    "score": 0
-  },
-  {
-    "id": "7e47a807a3be79b2",
-    "title": "仙台育英―花巻東のさなかにM9.9大地震!? 現場でとった行動は - 朝日新聞",
-    "description": "仙台育英―花巻東のさなかにM9.9大地震!? 現場でとった行動は 朝日新聞",
-    "summary": "",
-    "analysis": "",
-    "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9NazJDb3AxRFpsN1ltdjRGSFhfRXVxcm5PRThJQ3VvS1c3UEJoMEVpR3lRbW1DZ3RDNDAyTi1TS3p0Ymd0c0FxbmxSZkVYcjIxVS1yWkREdFJnWDY3emd6OUdiUWVGRTg?oc=5",
-    "source": "朝日新聞",
-    "country": "JP",
-    "country_name": "일본",
-    "category": "지구과학",
-    "published_at": "2026-12-11T07:00:00+00:00",
     "score": 0
   }
 ]
