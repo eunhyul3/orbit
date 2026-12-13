@@ -15,7 +15,7 @@ const local = {
 };
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateLabel = value => { const d = new Date(value); return Number.isNaN(+d) ? "최근 업데이트" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); };
-function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400);}
+function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),5000);}
 function favorites(){return local.get("favorites",[]);}
 function isSaved(id){return favorites().includes(id);}
 function categoryOf(a){return a.category || "과학";}
